@@ -2,157 +2,111 @@
 
 ## Visão Geral
 
-O EcoMonitor Brasil utiliza diferentes fontes de dados ambientais para reunir informações climáticas, notícias ambientais, dados históricos de desmatamento, registros enviados pelo usuário e dados gerados durante as interações conversacionais.
+O EcoMonitor Brasil utiliza diferentes tipos de dados ambientais para construir uma solução integrada de Ciência de Dados.
 
-O projeto combina:
+O projeto reúne:
 
-- API pública;
-- WebScraping com BeautifulSoup;
-- coleta dinâmica com Selenium;
-- arquivos CSV;
+- dados climáticos;
+- notícias ambientais;
+- dados históricos de desmatamento;
+- registros enviados pelo usuário;
+- banco de avaliação de modelos;
+- histórico e notas de memória conversacional.
+
+As tecnologias utilizadas incluem:
+
+- APIs;
+- Requests;
+- BeautifulSoup;
+- Selenium;
+- Pandas;
 - FastAPI;
 - Streamlit;
-- modelo local de linguagem;
-- memória conversacional;
-- análise com Python e Pandas.
-
-Este relatório apresenta as principais fontes, estruturas, tratamentos, validações, usos e limitações dos dados utilizados ao longo do projeto.
+- Transformers;
+- modelos de linguagem locais.
 
 ---
 
 ## 1. Fontes de Dados
 
-| Fonte | Tipo | Método | Uso principal |
+| Fonte | Tipo | Método | Uso |
 |---|---|---|---|
 | Open-Meteo | API | Requests | Dados climáticos |
-| INPE | Página web | Requests + BeautifulSoup | Notícias ambientais |
-| TerraBrasilis / PRODES | Página dinâmica | Selenium + BeautifulSoup | Desmatamento por UF e ano |
-| Usuário | Formulário/API | FastAPI POST | Registros ambientais |
-| Usuário | Arquivo | Upload CSV | Dados complementares |
-| Conversa | Interação | FastAPI + JSON | Memória conversacional |
+| INPE | Web | BeautifulSoup | Notícias |
+| PRODES | Página dinâmica | Selenium | Desmatamento |
+| Usuário | API | FastAPI | Registros |
+| Usuário | CSV | Streamlit | Dados complementares |
+| Conversa | JSON | FastAPI | Memória |
 
 ---
 
 ## 2. Open-Meteo
 
-A Open-Meteo é utilizada para obtenção de dados meteorológicos.
-
-Principais indicadores:
+Dados:
 
 - temperatura máxima;
 - temperatura mínima;
 - precipitação.
 
-A coleta é realizada por meio de requisições HTTP.
-
-Os dados retornados em JSON são organizados em DataFrames com Pandas.
-
 Fluxo:
 
 ```text
 Open-Meteo
-    ↓
+   ↓
 Requests
-    ↓
+   ↓
 JSON
-    ↓
+   ↓
 Pandas
-    ↓
+   ↓
 Streamlit
 ```
 
-Os dados são utilizados principalmente na página Dashboard Climático.
-
-### Limitações
-
-A consulta depende da disponibilidade da API.
-
-Os valores devem ser interpretados de acordo com o período e os campos retornados pela fonte.
-
 ---
 
-## 3. Notícias Ambientais — INPE
+## 3. INPE
 
-O INPE é utilizado como fonte de notícias ambientais.
+Dados principais:
 
-A coleta utiliza:
-
-- Requests;
-- BeautifulSoup;
-- Pandas.
-
-Principais campos:
-
-| Campo | Descrição |
-|---|---|
-| titulo | Título da notícia |
-| url | Link da notícia |
+- título;
+- URL.
 
 Arquivo:
 
 `data/processed/noticias_inpe.csv`
 
-Os dados são utilizados na página Radar Ambiental para:
+Uso:
 
-- exibição das notícias;
-- contagem de registros;
-- análise das palavras mais frequentes;
-- geração de nuvem de palavras;
-- acesso aos links originais.
-
-### Tratamento
-
-São aplicadas operações como:
-
-- remoção de espaços extras;
-- eliminação de registros vazios;
-- remoção de duplicidades;
-- organização em DataFrame.
-
-### Limitações
-
-Mudanças na estrutura HTML do site podem exigir ajustes no script.
-
-A base utiliza principalmente títulos e URLs, e não o conteúdo completo das notícias.
+- Radar Ambiental;
+- contagem;
+- análise textual;
+- nuvem de palavras.
 
 ---
 
 ## 4. PRODES / TerraBrasilis
 
-O PRODES/INPE é utilizado como fonte de dados históricos de desmatamento.
+O PRODES é a principal fonte utilizada na etapa conversacional.
 
-Principais campos:
+Campos:
 
 | Campo | Descrição |
 |---|---|
 | UF | Unidade federativa |
 | Ano | Ano de referência |
-| Area_km2 | Área desmatada em km² |
+| Area_km2 | Área desmatada |
 
 Arquivo:
 
 `data/processed/desmatamento_prodes.csv`
 
-Os dados PRODES são uma das fontes principais do projeto porque são utilizados tanto no dashboard quanto na memória conversacional.
-
 ---
 
-## 5. Uso de Selenium
+## 5. Selenium
 
-A tabela do TerraBrasilis é carregada dinamicamente por JavaScript.
+O TerraBrasilis possui conteúdo carregado via JavaScript.
 
-Por esse motivo, Requests e BeautifulSoup sozinhos não conseguem acessar diretamente todo o conteúdo necessário.
-
-O Selenium é utilizado para:
-
-- abrir a página;
-- executar o JavaScript;
-- aguardar o carregamento da tabela;
-- capturar o HTML renderizado.
-
-Depois disso, o BeautifulSoup é utilizado para extrair os dados.
-
-Fluxo:
+O processo utilizado é:
 
 ```text
 TerraBrasilis
@@ -168,162 +122,115 @@ Pandas
 CSV
 ```
 
-Script:
-
-`src/data/coleta_prodes_selenium.py`
-
 ---
 
-## 6. Snapshot do TerraBrasilis
+## 6. Snapshot
 
-O HTML renderizado é salvo em:
+Arquivo:
 
 `data/raw/terrabrasilis_prodes_renderizado.html`
 
-Esse arquivo é utilizado para:
+Uso:
 
-- conferência;
-- depuração;
 - rastreabilidade;
-- validação da coleta.
+- depuração;
+- conferência.
 
 ---
 
-## 7. Tratamento dos Dados PRODES
+## 7. Tratamento PRODES
 
-Após a coleta são realizadas etapas de limpeza e transformação.
+São realizadas operações de:
 
-Entre elas:
-
-- identificação da UF;
-- remoção de textos adicionais no nome da UF;
-- tratamento do ano;
-- remoção da unidade de medida;
-- conversão de valores brasileiros;
-- criação da coluna `Area_km2`.
-
-Exemplo:
-
-`1.234,56`
-
-é convertido para:
-
-`1234.56`
+- identificação de UF;
+- limpeza;
+- conversão de ano;
+- remoção de unidade;
+- conversão de número brasileiro;
+- criação de `Area_km2`.
 
 ---
 
-## 8. Validação dos Dados PRODES
+## 8. Validação PRODES
 
-Antes de salvar os dados são realizadas verificações.
+São verificadas:
 
-Entre elas:
-
-- DataFrame não vazio;
-- presença das UFs esperadas;
-- presença de registros anuais;
-- quantidade adequada de registros;
+- presença de registros;
+- UFs esperadas;
+- linhas anuais;
 - conversão numérica;
-- proteção contra coleta incompleta.
+- quantidade de dados.
 
-A coleta utilizada no projeto gerou aproximadamente:
+A coleta utilizada possui aproximadamente:
 
 - 342 registros;
-- 9 unidades federativas.
-
-Esse total pode mudar quando a fonte for atualizada.
+- 9 UFs.
 
 ---
 
 ## 9. Uso dos Dados PRODES
 
-Os dados PRODES são utilizados na página Desmatamento PRODES.
+Os dados são utilizados em:
 
-As análises incluem:
+- página Desmatamento PRODES;
+- `GET /prodes`;
+- memória conversacional;
+- cálculos da Conversa Ambiental.
 
-- filtro por UF;
-- filtro por período;
+Consultas possíveis:
+
 - maior área desmatada;
-- ano de maior desmatamento;
-- média anual;
-- série histórica;
-- comparação entre estados.
-
-Também podem ser consultados através de:
-
-`GET /prodes`
-
-No TP5, os mesmos dados passaram a ser utilizados na funcionalidade de memória conversacional.
+- valor de uma UF em determinado ano;
+- comparação de anos;
+- diferença absoluta;
+- variação percentual.
 
 ---
 
 ## 10. Registros Ambientais
 
-A FastAPI permite a entrada de novos registros ambientais.
-
-Campos:
-
-| Campo | Descrição |
-|---|---|
-| localidade | Local do registro |
-| indicador | Indicador ambiental |
-| valor | Valor numérico |
-| unidade | Unidade de medida |
-| fonte | Origem da informação |
-
-Endpoint:
-
-`POST /registros`
-
 Arquivo:
 
 `data/processed/registros_ambientais.csv`
 
----
+Campos:
 
-## 11. Validação dos Registros
+- localidade;
+- indicador;
+- valor;
+- unidade;
+- fonte.
 
-Os dados recebidos são validados com Pydantic.
+Entrada:
 
-São verificadas informações como:
+`POST /registros`
 
-- campos obrigatórios;
-- tamanho dos textos;
-- tipo numérico;
-- estrutura da requisição.
-
-Os registros podem ser consultados por:
+Consulta:
 
 `GET /registros`
 
 ---
 
-## 12. Upload de CSV
+## 11. Validação
 
-A aplicação permite o envio de arquivos CSV pelo usuário.
+Pydantic valida:
 
-A página Base de Dados permite:
-
-- carregar arquivos;
-- visualizar registros;
-- contar linhas e colunas;
-- verificar tipos;
-- verificar valores nulos;
-- gerar estatísticas descritivas;
-- realizar download.
+- estrutura;
+- campos;
+- tipos;
+- tamanhos.
 
 ---
 
-## 13. Dados Utilizados pelo Modelo Local
-
-No TP4 foi criado um banco específico para avaliação dos modelos de linguagem.
+## 12. Banco de Provas de IA
 
 Arquivo:
 
 `data/analisador/banco_de_provas.csv`
 
-O banco contém:
+Contém:
 
-- 30 textos;
+- 30 exemplos;
 - 6 categorias;
 - 5 exemplos por categoria.
 
@@ -336,95 +243,127 @@ Categorias:
 - poluicao;
 - monitoramento_ambiental.
 
-Os rótulos foram definidos antes da execução dos modelos.
-
-Esse banco foi utilizado para comparar mDeBERTa e Qwen2.5-1.5B-Instruct.
-
 ---
 
-## 14. Resultados da Avaliação dos Modelos
-
-### mDeBERTa
-
-- 24 acertos em 30;
-- 80,00% de acurácia;
-- 3,58 segundos por texto;
-- 4,01 segundos de carregamento.
+## 13. Resultados mDeBERTa
 
 Arquivo:
 
 `data/analisador/resultado_mdeberta.csv`
 
-### Qwen2.5-1.5B-Instruct
+Resultado:
 
-- 12 acertos em 30;
-- 40,00% de acurácia;
-- 6,39 segundos por texto;
-- 5,58 segundos de carregamento.
+- 24/30;
+- 80% de acurácia;
+- 3,58 segundos por texto;
+- 4,01 segundos de carregamento.
+
+---
+
+## 14. Resultados Qwen na Classificação
 
 Arquivo:
 
 `data/analisador/resultado_qwen.csv`
 
-O mDeBERTa foi escolhido por apresentar melhor desempenho para a tarefa definida.
+Resultado:
+
+- 12/30;
+- 40% de acurácia;
+- 6,39 segundos por texto;
+- 5,58 segundos de carregamento.
+
+O Qwen não foi escolhido para a tarefa de classificação.
 
 ---
 
-## 15. Ambiente dos Testes
+## 15. Uso do Qwen no TP5
 
-Os testes foram executados em:
+Apesar do desempenho inferior na classificação zero-shot, o Qwen2.5-1.5B-Instruct foi utilizado no TP5 em uma tarefa diferente:
 
-- Intel Core i5-12500H;
-- 32 GB de memória RAM;
-- NVIDIA GeForce RTX 3060 Laptop GPU disponível;
-- Intel Iris Xe Graphics;
-- Windows 11.
+**geração de resposta conversacional baseada em fatos já calculados.**
 
-As medições utilizadas no projeto foram realizadas em CPU.
+Nesse cenário, o modelo não precisa identificar sozinho a categoria ou calcular valores.
+
+Ele recebe um fato estruturado e apenas produz uma resposta natural.
 
 ---
 
-## 16. Classificação de Textos
+## 16. Separação entre Cálculo e Linguagem
 
-A rota:
+A aplicação separa:
 
-`POST /processar_texto`
+### Python/Pandas
 
-recebe um texto ambiental e retorna uma classificação estruturada.
+Responsável por:
 
-A resposta possui:
+- ler o PRODES;
+- filtrar;
+- calcular;
+- comparar;
+- produzir o fato.
 
-- tipo de análise;
-- texto;
-- categoria sugerida;
-- confiança;
-- pistas;
-- motor utilizado.
+### Memória
 
-A API também possui tratamento para:
+Responsável por:
 
-- entrada vazia;
-- modelo indisponível;
-- timeout;
-- erro interno.
+- UF atual;
+- ano atual;
+- ano anterior;
+- estados citados;
+- histórico.
+
+### Qwen
+
+Responsável por:
+
+- converter o fato calculado em linguagem natural.
 
 ---
 
-## 17. Dados de Conversa
+## 17. Exemplo de Dado Enviado ao LLM
 
-No TP5 foi adicionada uma nova fonte de dados gerada pelo próprio uso da aplicação: as conversas.
+Pergunta:
 
-Cada conversa possui:
+`Qual estado teve maior desmatamento em 2025?`
 
-- ID;
-- histórico de mensagens;
-- notas de contexto.
+Fato calculado:
 
-Estrutura aproximada:
+`Em 2025, o estado com maior área desmatada foi Pará, com 2064.00 km².`
+
+Motor:
+
+`Qwen2.5-1.5B-Instruct-local`
+
+Resposta:
+
+`O estado que teve maior desmatamento em 2025 foi o Pará, com 2064.00 km².`
+
+---
+
+## 18. Prompt Engineering
+
+O prompt informa ao modelo:
+
+- use somente o fato;
+- não invente dados;
+- não altere números;
+- não altere anos;
+- não altere estados;
+- responda em português;
+- seja objetivo.
+
+Essa abordagem busca reduzir alucinações.
+
+---
+
+## 19. Dados da Memória
+
+Cada conversa contém:
 
 ```json
 {
-  "id": "identificador",
+  "id": "uuid",
   "mensagens": [],
   "notas": {
     "ufs_citadas": [],
@@ -436,80 +375,28 @@ Estrutura aproximada:
 }
 ```
 
-Esses dados são utilizados para manter contexto entre perguntas.
-
 ---
 
-## 18. Organização das Conversas
+## 20. Armazenamento das Conversas
 
-As conversas são armazenadas em:
+Diretório:
 
 `data/conversas/`
 
-Cada conversa utiliza um identificador UUID.
+Características:
 
-O diretório está no `.gitignore`.
-
-As conversas:
-
-- não são enviadas ao GitHub;
-- ficam separadas por ID;
-- podem ser consultadas;
-- podem ser apagadas.
-
----
-
-## 19. Uso da Memória Conversacional
-
-A memória utiliza notas estruturadas para manter apenas informações relevantes.
-
-Principais informações mantidas:
-
-- estados citados;
-- estado atual;
-- ano atual;
-- ano anterior;
-- último tipo de consulta.
-
-Isso permite responder perguntas contextuais sem exigir que o usuário repita todas as informações.
-
-Exemplos:
-
-- `E no ano anterior?`
-- `Quanto ele caiu?`
-- `E o Acre?`
-- `E em 2024?`
-- `Compare com 2025.`
-- `Qual foi o primeiro estado que eu perguntei?`
-
----
-
-## 20. Dados e Cálculos da Conversa
-
-A memória não inventa os valores ambientais.
-
-Os valores são obtidos diretamente de:
-
-`data/processed/desmatamento_prodes.csv`
-
-Os cálculos são realizados com Python e Pandas.
-
-Exemplos de cálculos:
-
-- maior desmatamento por ano;
-- valor de uma UF em determinado ano;
-- diferença entre dois anos;
-- variação percentual.
-
-A memória é utilizada para decidir qual UF e quais anos devem ser utilizados na consulta.
+- um arquivo por conversa;
+- UUID;
+- histórico;
+- notas;
+- exclusão disponível;
+- diretório fora do Git.
 
 ---
 
 ## 21. Teste de 10 Interações
 
-Foi realizado um teste completo de memória com 10 perguntas sequenciais.
-
-Sequência:
+Perguntas:
 
 1. Qual estado teve maior desmatamento em 2025?
 2. E no ano anterior?
@@ -526,126 +413,87 @@ Resultado:
 
 - 10 perguntas;
 - 10 respostas;
-- 20 mensagens armazenadas;
-- 2 estados mantidos na memória;
-- contexto preservado ao longo da sequência;
-- recuperação correta da primeira UF citada.
-
-Resposta final:
-
-`O primeiro estado registrado na memória desta conversa foi Pará.`
+- 20 mensagens;
+- memória preservada;
+- recuperação da primeira UF.
 
 ---
 
-## 22. Uso de Session State
+## 22. Integração com FastAPI
 
-O `st.session_state` é utilizado na interface Streamlit para preservar:
+Endpoints:
 
-- ID da conversa;
-- mensagens visíveis;
-- notas de contexto.
-
-Isso permite manter a experiência de conversa durante a sessão do usuário.
-
----
-
-## 23. Cache
-
-A aplicação utiliza `st.cache_data` em pontos apropriados para evitar leituras e processamentos repetitivos.
-
-O cache melhora:
-
-- desempenho;
-- tempo de carregamento;
-- experiência do usuário.
-
----
-
-## 24. FastAPI
-
-A FastAPI funciona como camada de acesso aos dados e serviços.
-
-Principais endpoints:
-
-- `GET /`
-- `GET /prodes`
-- `GET /noticias`
-- `POST /registros`
-- `GET /registros`
-- `POST /processar_texto`
 - `POST /conversas`
 - `GET /conversas/{conversa_id}`
 - `POST /conversas/{conversa_id}/mensagens`
 - `DELETE /conversas/{conversa_id}`
 
+A rota de mensagens retorna:
+
+- resposta;
+- fato calculado;
+- motor utilizado;
+- histórico;
+- notas.
+
 ---
 
-## 25. Integração Streamlit e FastAPI
+## 23. Fallback
 
-O Streamlit utiliza a FastAPI para consultar dados e enviar mensagens.
-
-Fluxo da conversa:
+Caso o Qwen falhe:
 
 ```text
-Usuário
-   ↓
-Streamlit
-   ↓
-FastAPI
-   ↓
-Memória
-   ↓
-PRODES
-   ↓
-Pandas
-   ↓
-Resposta
-   ↓
-Streamlit
+motor_conversa = python-fallback
 ```
 
-A página Conversa Ambiental mostra:
+A resposta factual do Python é retornada.
 
-- histórico;
+Isso impede que a indisponibilidade do LLM interrompa o acesso aos dados.
+
+---
+
+## 24. Session State
+
+O Streamlit utiliza `st.session_state` para manter:
+
+- ID da conversa;
+- histórico visível;
+- notas atuais.
+
+---
+
+## 25. Painel da Memória
+
+A página Conversa Ambiental apresenta:
+
 - UF atual;
 - ano atual;
 - ano anterior;
 - UFs citadas;
+- estados lembrados;
 - último tipo de consulta.
+
+Isso torna visível para o usuário o contexto mantido pelo sistema.
 
 ---
 
-## 26. Organização dos Arquivos
+## 26. Organização dos Dados
 
 ### `data/raw/`
 
-Dados brutos e snapshots.
+Dados brutos.
 
 ### `data/processed/`
 
-Dados tratados.
-
-Principais arquivos:
-
-- `noticias_inpe.csv`;
-- `desmatamento_prodes.csv`;
-- `registros_ambientais.csv`.
+Dados processados.
 
 ### `data/analisador/`
 
-Dados utilizados na avaliação dos modelos.
-
-Principais arquivos:
-
-- `banco_de_provas.csv`;
-- `resultado_mdeberta.csv`;
-- `resultado_qwen.csv`.
+Banco de provas e resultados dos modelos.
 
 ### `data/conversas/`
 
-Arquivos temporários de memória conversacional.
-
-Esse diretório não é versionado no Git.
+Memória das conversas.
 
 ---
 
@@ -654,174 +502,114 @@ Esse diretório não é versionado no Git.
 ### Open-Meteo
 
 - resposta válida;
-- presença dos indicadores;
-- estrutura temporal.
+- indicadores presentes.
 
-### Notícias INPE
+### INPE
 
-- título não vazio;
-- URL válida;
+- títulos válidos;
+- URLs;
 - remoção de duplicidades.
 
 ### PRODES
 
-- DataFrame não vazio;
-- UFs esperadas;
-- linhas anuais;
-- valores numéricos;
-- proteção contra coleta incompleta.
+- registros válidos;
+- UFs;
+- anos;
+- conversão numérica.
 
-### Registros Ambientais
+### IA
 
-- validação Pydantic;
-- campos obrigatórios;
-- tipos corretos.
-
-### Banco de Provas
-
-- 30 exemplos;
-- 6 categorias;
-- 5 registros por categoria;
-- rótulos definidos antes dos testes.
+- banco rotulado previamente;
+- resultados registrados.
 
 ### Conversas
 
-- ID validado;
-- histórico separado por conversa;
-- notas estruturadas;
-- exclusão disponível;
-- diretório fora do Git.
+- UUID;
+- separação por conversa;
+- notas;
+- histórico;
+- exclusão.
 
 ---
 
-## 28. Persistência
+## 28. Produção
 
-Os registros ambientais são armazenados em CSV.
-
-As conversas são armazenadas em arquivos locais JSON.
-
-Essa abordagem é suficiente para o escopo acadêmico atual.
-
-Para cenários maiores, uma evolução futura pode utilizar banco de dados.
-
-Possibilidades:
-
-- PostgreSQL;
-- SQLite;
-- outro sistema relacional.
-
----
-
-## 29. Produção
-
-A aplicação Streamlit está publicada no Streamlit Community Cloud.
+O Streamlit está publicado no Streamlit Community Cloud.
 
 A FastAPI está publicada no Render.
 
-A integração pública é utilizada para as funcionalidades compatíveis com o ambiente hospedado.
+Os modelos locais não são executados no Render gratuito por limitação de recursos.
 
-O modelo local não é carregado no Render devido às limitações de recursos do plano gratuito.
-
-As funcionalidades de IA local e os testes completos de memória são executados no ambiente local.
+A execução completa da IA é realizada localmente.
 
 ---
 
-## 30. Limitações
-
-As principais limitações atuais são:
+## 29. Limitações
 
 - dependência de fontes externas;
-- mudanças no HTML podem afetar o WebScraping;
-- alterações no TerraBrasilis podem exigir ajustes no Selenium;
-- a coleta PRODES precisa ser executada novamente para atualização;
-- arquivos CSV não são ideais para alto volume;
-- armazenamento do Render gratuito é efêmero;
-- a base de notícias contém principalmente títulos e links;
-- o modelo local possui custo computacional;
-- o modelo local depende da máquina utilizada;
-- conversas são armazenadas em arquivos locais;
-- a memória atual utiliza regras específicas para o domínio PRODES;
-- perguntas fora dos padrões implementados podem não ser reconhecidas.
+- HTML sujeito a mudanças;
+- Selenium mais pesado;
+- CSV limitado para escala;
+- armazenamento efêmero no Render;
+- modelos locais exigem memória e CPU;
+- memória especializada no PRODES;
+- perguntas fora dos padrões podem não ser reconhecidas;
+- persistência local não é indicada para grande volume.
 
 ---
 
-## 31. Ciclo de Ciência de Dados
-
-O fluxo geral do projeto pode ser representado por:
+## 30. Ciclo de Ciência de Dados
 
 ```text
-Problema ambiental
-        ↓
+Problema
+   ↓
 Coleta
-        ↓
-API / WebScraping / Selenium
-        ↓
-Dados brutos
-        ↓
-Limpeza e preparação
-        ↓
+   ↓
+API / Scraping / Selenium
+   ↓
+Preparação
+   ↓
 Pandas
-        ↓
-Análise e métricas
-        ↓
+   ↓
+Análise
+   ↓
 FastAPI
-        ↓
-IA e memória
-        ↓
+   ↓
+Memória
+   ↓
+LLM
+   ↓
 Streamlit
-        ↓
-Visualização e interação
-        ↓
-Insights
+   ↓
+Insight
 ```
 
 ---
 
-## 32. Uso dos Dados no Contexto ESG e ODS
+## 31. ESG e ODS
 
-Os dados climáticos ajudam a acompanhar indicadores relacionados ao ODS 13.
+Os dados climáticos se relacionam principalmente ao ODS 13.
 
-Os dados de desmatamento ajudam a acompanhar aspectos relacionados ao ODS 15.
+Os dados PRODES se relacionam ao ODS 15.
 
-A integração desses dados em uma única aplicação facilita:
+A solução facilita:
 
-- consulta;
-- comparação;
 - análise histórica;
+- comparação;
+- consulta;
 - interpretação;
-- comunicação dos resultados.
-
-A memória conversacional permite que o usuário explore os dados de forma mais simples, fazendo perguntas sequenciais sem precisar repetir todo o contexto.
+- comunicação de resultados.
 
 ---
 
 ## Conclusão
 
-O EcoMonitor Brasil utiliza diferentes formas de aquisição e tratamento de dados para construir uma visão integrada de informações ambientais.
+O EcoMonitor Brasil utiliza diferentes fontes e técnicas de aquisição para construir uma solução ambiental integrada.
 
-A Open-Meteo fornece dados por API.
+Os dados são coletados, tratados e analisados antes de serem apresentados.
 
-O INPE fornece notícias coletadas por WebScraping.
+No TP5, os dados PRODES passaram também a alimentar uma memória conversacional.
 
-O TerraBrasilis fornece dados dinâmicos coletados com Selenium e BeautifulSoup.
+A solução final utiliza Python e Pandas para produzir fatos confiáveis e utiliza Qwen2.5-1.5B-Instruct para transformar esses fatos em respostas naturais.
 
-A FastAPI disponibiliza os dados e serviços.
-
-O modelo local permite classificação temática de textos.
-
-A memória conversacional permite realizar consultas contextuais sobre os dados PRODES.
-
-O Streamlit concentra visualização e interação.
-
-A estrutura final do projeto separa:
-
-- aquisição;
-- armazenamento;
-- processamento;
-- análise;
-- API;
-- IA;
-- memória;
-- visualização.
-
-Dessa forma, o projeto demonstra o ciclo completo de Ciência de Dados aplicado a um problema ambiental relacionado a ESG e aos ODS 13 e 15.
+Dessa forma, o LLM complementa o ciclo de Ciência de Dados sem substituir os cálculos determinísticos realizados sobre os dados reais.

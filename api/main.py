@@ -1,20 +1,12 @@
 import os
-from concurrent.futures import (
-    ThreadPoolExecutor,
-    TimeoutError as FutureTimeoutError,
-)
+from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Response
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    Field,
-    field_validator,
-)
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.analysis.conversa_prodes import responder_pergunta
 from src.analysis.memoria_conversacional import (
@@ -40,18 +32,7 @@ EM_RENDER = (
 
 
 # =========================================================
-# CONFIGURAÇÃO DO TIMEOUT DO LLM
-# =========================================================
-
-TEMPO_LIMITE_LLM_SEGUNDOS = 15
-
-EXECUTOR_LLM = ThreadPoolExecutor(
-    max_workers=1
-)
-
-
-# =========================================================
-# IMPORTAÇÃO DO MODELO LOCAL
+# IMPORTAÇÃO DOS MODELOS LOCAIS
 # =========================================================
 
 if not EM_RENDER:
@@ -61,10 +42,15 @@ if not EM_RENDER:
         classificar_texto,
     )
 
+    from src.analysis.motor_conversa_llm import (
+        gerar_resposta_conversacional,
+    )
+
 else:
 
     carregar_modelo = None
     classificar_texto = None
+    gerar_resposta_conversacional = None
 
 
 # =========================================================
@@ -96,6 +82,18 @@ REGISTROS_PATH = (
 
 
 # =========================================================
+# CONFIGURAÇÃO DE TIMEOUT
+# =========================================================
+
+LLM_TIMEOUT_SECONDS = float(
+    os.getenv(
+        "LLM_TIMEOUT_SECONDS",
+        "30",
+    )
+)
+
+
+# =========================================================
 # MOTOR LLM
 # =========================================================
 
@@ -114,7 +112,7 @@ async def lifespan(_: FastAPI):
         )
 
         print(
-            "[LLM] Modelo local desativado "
+            "[LLM] Modelos locais desativados "
             "no ambiente de produção."
         )
 
@@ -127,8 +125,8 @@ async def lifespan(_: FastAPI):
             )
 
             print(
-                "[LLM] Modelo carregado "
-                "com sucesso."
+                "[LLM] Modelo mDeBERTa "
+                "carregado com sucesso."
             )
 
         except Exception as erro:
@@ -144,11 +142,6 @@ async def lifespan(_: FastAPI):
 
     MOTORES.clear()
 
-    EXECUTOR_LLM.shutdown(
-        wait=False,
-        cancel_futures=True,
-    )
-
 
 # =========================================================
 # CONFIGURAÇÃO DA API
@@ -162,7 +155,7 @@ app = FastAPI(
         "ambientais utilizados pela plataforma "
         "EcoMonitor Brasil."
     ),
-    version="1.5.1",
+    version="1.6.0",
     lifespan=lifespan,
 )
 
@@ -263,7 +256,7 @@ class PedidoAnalise(BaseModel):
 
     texto: str = Field(
         ...,
-        min_length=15,
+        min_length=1,
         max_length=2000,
         description=(
             "Texto ambiental que será "
@@ -276,28 +269,30 @@ class PedidoAnalise(BaseModel):
     ] = "classificacao"
 
     @field_validator(
-        "texto",
-        mode="before",
+        "texto"
     )
     @classmethod
-    def validar_texto_vazio(
+    def validar_texto(
         cls,
-        valor,
+        valor: str,
     ):
 
-        if (
-            valor is None
-            or not isinstance(
-                valor,
-                str,
-            )
-            or not valor.strip()
-        ):
+        if not valor.strip():
+
             raise ValueError(
                 "O texto não pode estar vazio."
             )
 
-        return valor
+        if len(
+            valor.strip()
+        ) < 15:
+
+            raise ValueError(
+                "O texto deve possuir pelo menos "
+                "15 caracteres."
+            )
+
+        return valor.strip()
 
 
 class ResultadoAnalise(BaseModel):
@@ -373,10 +368,13 @@ def inicio():
             "online",
 
         "versao":
-            "1.5.1",
+            "1.6.0",
 
         "llm_local_disponivel":
             not EM_RENDER,
+
+        "memoria_conversacional":
+            True,
     }
 
 
@@ -614,33 +612,30 @@ def processar_texto(
             ),
         )
 
-    future = EXECUTOR_LLM.submit(
-        classificar_texto,
-        classificador,
-        pedido.texto,
+    executor = ThreadPoolExecutor(
+        max_workers=1
     )
 
     try:
 
-        resultado = future.result(
-            timeout=TEMPO_LIMITE_LLM_SEGUNDOS
+        futuro = executor.submit(
+            classificar_texto,
+            classificador,
+            pedido.texto,
         )
 
-    except FutureTimeoutError:
-
-        future.cancel()
-
-        print(
-            "[LLM] Tempo limite excedido."
+        resultado = futuro.result(
+            timeout=LLM_TIMEOUT_SECONDS
         )
+
+    except TimeoutError:
 
         raise HTTPException(
             status_code=504,
             detail=(
                 "O processamento do modelo "
-                "excedeu o limite de "
-                f"{TEMPO_LIMITE_LLM_SEGUNDOS} "
-                "segundos."
+                f"excedeu o limite de "
+                f"{LLM_TIMEOUT_SECONDS} segundos."
             ),
         )
 
@@ -657,6 +652,13 @@ def processar_texto(
                 "Erro interno durante "
                 "o processamento do texto."
             ),
+        )
+
+    finally:
+
+        executor.shutdown(
+            wait=False,
+            cancel_futures=True,
         )
 
     return ResultadoAnalise(
@@ -742,7 +744,7 @@ def consultar_conversa(
 
 
 # =========================================================
-# POST — MENSAGEM COM MEMÓRIA
+# POST — MENSAGEM COM MEMÓRIA + LLM
 # =========================================================
 
 @app.post(
@@ -750,9 +752,10 @@ def consultar_conversa(
     status_code=201,
     summary="Enviar mensagem para a conversa",
     description=(
-        "Processa perguntas sobre dados PRODES "
-        "mantendo contexto através das notas "
-        "da memória conversacional."
+        "Processa perguntas sobre dados PRODES, "
+        "mantém o contexto através da memória "
+        "e utiliza um modelo local para gerar "
+        "a resposta conversacional."
     ),
 )
 def enviar_mensagem(
@@ -766,16 +769,34 @@ def enviar_mensagem(
             conversa_id
         )
 
+        # =================================================
+        # SALVA PERGUNTA DO USUÁRIO
+        # =================================================
+
         adicionar_mensagem(
             conversa_id,
             "user",
             pedido.texto,
         )
 
+        # =================================================
+        # PYTHON / PANDAS CALCULA O FATO
+        # =================================================
+
         resultado = responder_pergunta(
             pedido.texto,
-            notas=conversa["notas"],
+            notas=conversa[
+                "notas"
+            ],
         )
+
+        fato_calculado = resultado[
+            "resposta"
+        ]
+
+        # =================================================
+        # ATUALIZA A MEMÓRIA ESTRUTURADA
+        # =================================================
 
         atualizar_notas(
             conversa_id,
@@ -790,12 +811,75 @@ def enviar_mensagem(
             ),
         )
 
+        conversa_com_notas = (
+            carregar_conversa(
+                conversa_id
+            )
+        )
+
+        # =================================================
+        # LLM GERA A RESPOSTA CONVERSACIONAL
+        # =================================================
+
+        resposta_final = fato_calculado
+
+        motor_conversa = (
+            "python-fallback"
+        )
+
+        if (
+            not EM_RENDER
+            and
+            gerar_resposta_conversacional
+            is not None
+        ):
+
+            try:
+
+                resposta_final = (
+                    gerar_resposta_conversacional(
+                        pergunta=
+                            pedido.texto,
+
+                        fato=
+                            fato_calculado,
+
+                        notas=
+                            conversa_com_notas[
+                                "notas"
+                            ],
+                    )
+                )
+
+                motor_conversa = (
+                    "Qwen2.5-1.5B-Instruct-local"
+                )
+
+            except Exception as erro_llm:
+
+                print(
+                    "[CONVERSA LLM] "
+                    "Falha no modelo. "
+                    "Usando resposta factual:",
+                    erro_llm,
+                )
+
+                resposta_final = (
+                    fato_calculado
+                )
+
+                motor_conversa = (
+                    "python-fallback"
+                )
+
+        # =================================================
+        # SALVA RESPOSTA FINAL
+        # =================================================
+
         adicionar_mensagem(
             conversa_id,
             "assistant",
-            resultado[
-                "resposta"
-            ],
+            resposta_final,
         )
 
         conversa_atualizada = (
@@ -840,10 +924,18 @@ def enviar_mensagem(
 
     return {
         "id":
-            conversa_atualizada["id"],
+            conversa_atualizada[
+                "id"
+            ],
 
         "resposta":
-            resultado["resposta"],
+            resposta_final,
+
+        "fato_calculado":
+            fato_calculado,
+
+        "motor_conversa":
+            motor_conversa,
 
         "mensagens":
             conversa_atualizada[

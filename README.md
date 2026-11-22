@@ -6,7 +6,7 @@ O EcoMonitor Brasil é uma aplicação desenvolvida em Python e Streamlit para i
 
 O projeto utiliza dados climáticos, notícias ambientais, informações históricas de desmatamento, registros enviados pelo usuário, uma API própria em FastAPI e recursos de Inteligência Artificial.
 
-Na etapa final do projeto foi adicionada uma funcionalidade de memória conversacional, permitindo realizar perguntas sequenciais sobre os dados do PRODES mantendo o contexto entre as interações.
+Na etapa final do projeto foi integrada uma funcionalidade de memória conversacional com modelo de linguagem local, permitindo realizar perguntas sequenciais sobre os dados do PRODES mantendo o contexto entre as interações.
 
 O projeto está relacionado principalmente ao pilar **Environmental (E)** do ESG e aos Objetivos de Desenvolvimento Sustentável:
 
@@ -40,32 +40,26 @@ https://ecomonitor-api-7pvm.onrender.com/docs
 Atualmente, o EcoMonitor Brasil possui:
 
 - aplicação Streamlit multipáginas;
-- menu de navegação;
 - Dashboard Climático;
 - integração com Open-Meteo;
 - WebScraping de notícias ambientais;
+- coleta dinâmica com Selenium;
 - análise textual;
 - nuvem de palavras;
-- upload de arquivos CSV;
-- download de arquivos;
-- cache;
-- estado de sessão;
-- dados históricos de desmatamento PRODES;
-- coleta dinâmica com Selenium;
-- API própria com FastAPI;
+- dados históricos PRODES;
+- upload e download de CSV;
+- FastAPI;
 - endpoints GET e POST;
-- integração entre Streamlit e FastAPI;
-- API publicada no Render;
-- Streamlit publicado no Streamlit Community Cloud;
-- modelo de linguagem local;
-- classificação temática de textos ambientais;
+- integração Streamlit/FastAPI;
+- classificação ambiental com modelo local;
 - Prompt Engineering;
-- validação de entrada e saída com Pydantic;
+- validação com Pydantic;
 - tratamento de erros HTTP;
 - memória conversacional;
-- armazenamento separado das conversas;
+- modelo generativo local na conversa;
 - painel visual do contexto da memória;
-- conversa interativa com dados PRODES.
+- consultas contextuais sobre dados PRODES;
+- deploy do Streamlit e da API.
 
 ---
 
@@ -73,11 +67,11 @@ Atualmente, o EcoMonitor Brasil possui:
 
 ### Início
 
-Apresenta uma visão geral do projeto, objetivos, ESG, ODS e acesso às principais funcionalidades.
+Apresenta uma visão geral do projeto, seus objetivos, ESG e ODS.
 
 ### Dashboard Climático
 
-Permite consultar dados meteorológicos por localidade.
+Permite consultar dados meteorológicos.
 
 Principais indicadores:
 
@@ -95,7 +89,7 @@ Inclui:
 
 - tabela de notícias;
 - links;
-- contagem de notícias;
+- contagem;
 - análise de palavras;
 - nuvem de palavras.
 
@@ -115,7 +109,7 @@ Inclui:
 
 ### Conversa Ambiental
 
-Permite realizar perguntas sobre os dados do PRODES mantendo o contexto entre diferentes interações.
+Permite conversar com os dados PRODES mantendo contexto entre várias interações.
 
 Exemplos:
 
@@ -124,9 +118,10 @@ Exemplos:
 - `Quanto ele caiu?`
 - `E o Acre?`
 - `E em 2024?`
+- `Compare com 2025.`
 - `Volte para o Pará.`
 
-A página também apresenta o contexto atual da memória:
+A página apresenta também o estado da memória:
 
 - UF atual;
 - ano atual;
@@ -139,23 +134,15 @@ A página também apresenta o contexto atual da memória:
 
 Demonstra a integração da aplicação Streamlit com a API desenvolvida em FastAPI.
 
-Permite:
-
-- verificar status;
-- consultar dados PRODES;
-- consultar notícias;
-- enviar registros;
-- consultar registros armazenados.
-
 ### Base de Dados
 
 Permite:
 
 - upload de CSV;
-- visualização dos dados;
-- análise dos tipos;
-- identificação de valores nulos;
-- estatísticas descritivas;
+- visualização;
+- análise de tipos;
+- valores nulos;
+- estatísticas;
 - download.
 
 ### Sobre
@@ -168,21 +155,13 @@ Apresenta informações gerais sobre o projeto, tecnologias, ESG e ODS.
 
 ### Open-Meteo
 
-Utilizada para coleta de dados meteorológicos.
-
-Principais informações:
-
-- temperatura máxima;
-- temperatura mínima;
-- precipitação.
+Utilizada para dados meteorológicos.
 
 Tecnologias:
 
 - API REST;
 - Requests;
 - Pandas.
-
----
 
 ### INPE
 
@@ -197,8 +176,6 @@ Arquivo:
 
 `data/processed/noticias_inpe.csv`
 
----
-
 ### PRODES / TerraBrasilis / INPE
 
 Utilizado como fonte de dados históricos de desmatamento.
@@ -209,9 +186,7 @@ Principais campos:
 - Ano;
 - Area_km2.
 
-Como a página utiliza conteúdo carregado dinamicamente por JavaScript, a coleta utiliza Selenium.
-
-Arquivo processado:
+Arquivo:
 
 `data/processed/desmatamento_prodes.csv`
 
@@ -223,7 +198,7 @@ Snapshot:
 
 ## Coleta com Selenium
 
-A coleta PRODES utiliza Selenium porque os dados não estão disponíveis diretamente no HTML inicial.
+A coleta PRODES utiliza Selenium porque a tabela é carregada dinamicamente por JavaScript.
 
 Fluxo:
 
@@ -245,17 +220,13 @@ Script:
 
 `src/data/coleta_prodes_selenium.py`
 
-A coleta é executada separadamente da aplicação Streamlit.
-
 ---
 
-## Inteligência Artificial
+## Inteligência Artificial — TP4
 
-No TP4 foi integrado um modelo local para classificação temática de textos ambientais.
+No TP4 foi integrada uma funcionalidade de classificação temática de textos ambientais.
 
-A tarefa escolhida foi:
-
-**classificação zero-shot de textos ambientais.**
+A tarefa escolhida foi classificação zero-shot.
 
 Categorias:
 
@@ -268,15 +239,13 @@ Categorias:
 
 ---
 
-## Modelos Avaliados
+## Modelos Avaliados no TP4
 
 Foi criado um banco de provas com 30 textos ambientais rotulados manualmente.
 
 Arquivo:
 
 `data/analisador/banco_de_provas.csv`
-
-Foram avaliados dois modelos.
 
 ### mDeBERTa
 
@@ -300,121 +269,41 @@ Resultados:
 - 6,39 segundos por texto;
 - 5,58 segundos de carregamento.
 
-O mDeBERTa foi escolhido por apresentar melhor resultado para a tarefa do projeto.
+Para classificação ambiental, o mDeBERTa foi escolhido por apresentar melhor desempenho.
 
 ---
 
-## Ambiente dos Testes do Modelo
+## Ambiente dos Testes
 
-Os benchmarks foram executados localmente em:
+Os benchmarks foram executados em:
 
-- processador Intel Core i5-12500H;
+- Intel Core i5-12500H;
 - 32 GB de memória RAM;
 - NVIDIA GeForce RTX 3060 Laptop GPU disponível;
 - Intel Iris Xe Graphics;
 - Windows 11.
 
-Apesar da GPU dedicada estar disponível, os testes registrados foram executados em **CPU**.
-
-Os scripts não configuraram explicitamente CUDA para os pipelines utilizados nos benchmarks.
+As medições registradas foram executadas em CPU.
 
 ---
 
-## Download do Modelo
-
-As dependências específicas de IA podem ser instaladas com:
-
-```powershell
-pip install -r requirements-llm.txt
-```
-
-O modelo pode ser baixado antecipadamente com:
-
-```powershell
-python -m src.baixar_modelo
-```
-
-Depois do download, a execução utiliza:
-
-`local_files_only=True`
-
-Dessa forma, o processamento do modelo pode ocorrer sem depender de uma API externa de IA.
-
----
-
-## FastAPI
-
-Arquivo principal:
-
-`api/main.py`
-
-Principais endpoints:
-
-### GET /
-
-Retorna o status da API.
-
-### GET /prodes
-
-Consulta dados históricos de desmatamento.
-
-Filtros:
-
-- UF;
-- ano.
-
-### GET /noticias
-
-Retorna notícias ambientais coletadas do INPE.
-
-### POST /registros
-
-Permite inserir registros ambientais.
-
-### GET /registros
-
-Retorna registros armazenados.
-
-### POST /processar_texto
-
-Classifica textos ambientais utilizando o modelo local.
-
-O endpoint possui:
-
-- validação com Pydantic;
-- Response Model;
-- tratamento de entrada vazia;
-- erro 503 quando o modelo não está disponível;
-- erro 504 em caso de timeout;
-- erro 500 para falhas inesperadas.
-
-### POST /conversas
-
-Cria uma nova conversa.
-
-### GET /conversas/{conversa_id}
-
-Consulta o histórico e as notas de uma conversa.
-
-### POST /conversas/{conversa_id}/mensagens
-
-Envia uma pergunta e retorna uma resposta utilizando os dados PRODES e o contexto da memória.
-
-### DELETE /conversas/{conversa_id}
-
-Apaga uma conversa.
-
----
-
-## Memória Conversacional
+## Memória Conversacional — TP5
 
 No TP5 foi escolhida a opção:
 
-**Memória Conversacional com LLMs e dados ambientais.**
+**Memória Conversacional com LLMs.**
 
-A memória utiliza notas estruturadas em Python.
+Cada conversa possui:
 
-Exemplo de contexto:
+- identificador UUID;
+- histórico de mensagens;
+- UF atual;
+- ano atual;
+- ano anterior;
+- UFs citadas;
+- último tipo de consulta.
+
+Exemplo:
 
 ```json
 {
@@ -429,35 +318,109 @@ Exemplo de contexto:
 }
 ```
 
-O objetivo é manter apenas informações relevantes da conversa sem precisar reenviar indefinidamente todo o histórico para processamento.
-
 ---
 
-## Princípio da Conversa
+## Estratégia da Conversa
 
 A implementação segue o princípio:
 
 **o painel calcula; o modelo conversa.**
 
-Os cálculos são realizados com:
+Os dados e cálculos são produzidos por Python e Pandas.
 
-- Python;
-- Pandas.
+O modelo generativo não é responsável por calcular os valores ambientais.
 
-A memória é responsável por manter:
+Fluxo:
 
-- estado atual;
-- anos citados;
-- estados citados;
-- contexto da consulta.
+```text
+Pergunta do usuário
+        ↓
+Memória contextual
+        ↓
+Python / Pandas
+        ↓
+Dados PRODES
+        ↓
+Fato calculado
+        ↓
+Qwen2.5-1.5B-Instruct
+        ↓
+Resposta conversacional
+```
 
-O modelo de IA é utilizado no projeto para processamento e interpretação textual, enquanto os valores ambientais continuam sendo obtidos diretamente dos dados.
+Isso reduz o risco de o modelo inventar valores.
 
 ---
 
-## Teste de Memória Conversacional
+## Modelo Conversacional
 
-Foi realizado um teste com 10 interações consecutivas:
+O modelo utilizado para geração da resposta conversacional é:
+
+`Qwen/Qwen2.5-1.5B-Instruct`
+
+Ele é executado localmente através da biblioteca Transformers.
+
+O modelo recebe:
+
+- pergunta do usuário;
+- fato calculado pelo sistema;
+- UF atual;
+- ano atual;
+- ano anterior;
+- UFs anteriormente citadas.
+
+O prompt determina que o modelo:
+
+- use somente o fato informado;
+- não invente dados;
+- não altere números;
+- não altere anos;
+- não altere estados;
+- responda em português;
+- produza uma resposta curta e natural.
+
+---
+
+## Exemplo de Integração LLM
+
+A FastAPI retorna separadamente o fato calculado e o motor utilizado.
+
+Exemplo:
+
+```json
+{
+  "resposta": "O estado que teve maior desmatamento em 2025 foi o Pará, com 2064.00 km².",
+  "fato_calculado": "Em 2025, o estado com maior área desmatada foi Pará, com 2064.00 km².",
+  "motor_conversa": "Qwen2.5-1.5B-Instruct-local"
+}
+```
+
+Dessa forma é possível demonstrar que:
+
+- Python/Pandas calculou o resultado;
+- o modelo local gerou a resposta em linguagem natural.
+
+---
+
+## Fallback da Conversa
+
+Caso o modelo generativo apresente falha, a API não interrompe a funcionalidade.
+
+O sistema retorna diretamente o fato calculado pelo Python.
+
+Nesse caso:
+
+```text
+motor_conversa = python-fallback
+```
+
+Essa estratégia melhora a robustez da aplicação.
+
+---
+
+## Teste de Memória
+
+Foi realizado um teste com 10 interações sequenciais:
 
 1. `Qual estado teve maior desmatamento em 2025?`
 2. `E no ano anterior?`
@@ -473,21 +436,19 @@ Foi realizado um teste com 10 interações consecutivas:
 Resultado:
 
 - 10 perguntas processadas;
-- 10 respostas geradas;
+- 10 respostas;
 - 20 mensagens armazenadas;
-- contexto mantido ao longo das interações;
+- contexto mantido;
 - Pará e Acre preservados na memória;
-- a última pergunta conseguiu recuperar corretamente o primeiro estado citado.
+- recuperação correta da primeira UF citada.
 
-Resposta final do teste:
+Resposta final:
 
 `O primeiro estado registrado na memória desta conversa foi Pará.`
 
 ---
 
 ## Persistência das Conversas
-
-Cada conversa recebe um identificador próprio utilizando UUID.
 
 As conversas são armazenadas em:
 
@@ -497,65 +458,97 @@ Esse diretório está incluído no `.gitignore`.
 
 As conversas:
 
-- não são enviadas ao GitHub;
-- possuem identificadores independentes;
+- possuem ID próprio;
+- são separadas;
 - podem ser consultadas;
 - podem ser apagadas;
-- são separadas entre diferentes sessões.
+- não são enviadas ao GitHub.
 
 ---
 
-## Integração Streamlit e FastAPI
+## FastAPI
 
-Fluxo da Conversa Ambiental:
+Arquivo:
 
-```text
-Usuário
-   ↓
-Streamlit
-   ↓
-FastAPI
-   ↓
-Memória da conversa
-   ↓
-Pandas / dados PRODES
-   ↓
-Resposta contextualizada
-   ↓
-Streamlit
-```
+`api/main.py`
 
-O `st.session_state` mantém o ID e o histórico visível durante a interação com a interface.
+Principais endpoints:
+
+- `GET /`
+- `GET /prodes`
+- `GET /noticias`
+- `POST /registros`
+- `GET /registros`
+- `POST /processar_texto`
+- `POST /conversas`
+- `GET /conversas/{conversa_id}`
+- `POST /conversas/{conversa_id}/mensagens`
+- `DELETE /conversas/{conversa_id}`
 
 ---
 
-## Como Executar o Projeto Localmente
+## POST /processar_texto
 
-### 1. Criar o ambiente virtual
+Utiliza mDeBERTa para classificação ambiental.
+
+Possui tratamento para:
+
+- entrada vazia;
+- entrada inválida;
+- modelo indisponível — 503;
+- timeout — 504;
+- erro interno — 500.
+
+---
+
+## POST /conversas/{conversa_id}/mensagens
+
+Processa uma pergunta contextual.
+
+O fluxo combina:
+
+- memória;
+- dados PRODES;
+- Pandas;
+- Qwen local.
+
+A resposta inclui:
+
+- resposta conversacional;
+- fato calculado;
+- motor utilizado;
+- histórico;
+- notas da memória.
+
+---
+
+## Como Executar Localmente
+
+### Criar ambiente
 
 ```powershell
 python -m venv .venv
 ```
 
-### 2. Ativar o ambiente
+### Ativar
 
 ```powershell
 .venv\Scripts\Activate.ps1
 ```
 
-### 3. Instalar as dependências principais
+### Dependências principais
 
 ```powershell
 pip install -r requirements.txt
 ```
 
-### 4. Instalar dependências da API
+### API
 
 ```powershell
 pip install -r requirements-api.txt
 ```
 
-### 5. Instalar dependências do modelo
+### IA
 
 ```powershell
 pip install -r requirements-llm.txt
@@ -565,13 +558,11 @@ pip install -r requirements-llm.txt
 
 ## Executar a FastAPI
 
-Em um terminal:
-
 ```powershell
 uvicorn api.main:app
 ```
 
-API local:
+API:
 
 `http://127.0.0.1:8000`
 
@@ -589,23 +580,19 @@ Em outro terminal:
 streamlit run app/app.py
 ```
 
-Aplicação local:
+Aplicação:
 
 `http://localhost:8501`
 
-Para utilizar a página Conversa Ambiental localmente, a FastAPI deve estar em execução.
-
 ---
 
-## Executar o Teste de Memória pela API
+## Teste Automático da Memória
 
-Com a FastAPI rodando:
+Com a API rodando:
 
 ```powershell
 python -m src.analysis.testar_memoria_api
 ```
-
-O teste cria uma conversa, executa as 10 interações, consulta o resultado e apaga a conversa de teste.
 
 Resultado esperado:
 
@@ -617,137 +604,26 @@ UFs citadas:
 
 ---
 
-## Executar a Coleta PRODES
-
-Instalar dependências:
-
-```powershell
-pip install -r requirements-coleta.txt
-```
-
-Executar:
-
-```powershell
-python src/data/coleta_prodes_selenium.py
-```
-
-Arquivos gerados:
-
-`data/raw/terrabrasilis_prodes_renderizado.html`
-
-`data/processed/desmatamento_prodes.csv`
-
----
-
 ## Produção
 
 A aplicação Streamlit está publicada no Streamlit Community Cloud.
 
 A FastAPI está publicada no Render.
 
-Por limitações de recursos da hospedagem gratuita, o modelo local de IA não é carregado no ambiente Render.
+Por limitações do plano gratuito, os modelos locais não são carregados no ambiente Render.
 
-As funcionalidades de processamento com modelo local são executadas no ambiente local.
-
-As funcionalidades compatíveis com o ambiente de produção permanecem disponíveis na versão publicada.
-
----
-
-## Estrutura Principal
-
-```text
-ecomonitor-brasil/
-│
-├── api/
-│   └── main.py
-│
-├── app/
-│   ├── app.py
-│   └── paginas/
-│       ├── inicio.py
-│       ├── clima.py
-│       ├── radar_ambiental.py
-│       ├── desmatamento.py
-│       ├── conversa_ambiental.py
-│       ├── api_ecomonitor.py
-│       ├── dados.py
-│       └── sobre.py
-│
-├── data/
-│   ├── analisador/
-│   ├── conversas/
-│   ├── external/
-│   ├── processed/
-│   └── raw/
-│
-├── docs/
-│   ├── project_charter.md
-│   ├── data_summary_report.md
-│   └── escolha_do_modelo.md
-│
-├── notebooks/
-│   └── exploracao.ipynb
-│
-├── src/
-│   ├── analysis/
-│   │   ├── analisador_llm.py
-│   │   ├── conversa_prodes.py
-│   │   ├── memoria_conversacional.py
-│   │   ├── testar_memoria_api.py
-│   │   └── outros scripts de avaliação
-│   │
-│   ├── data/
-│   │   ├── coleta_open_meteo.py
-│   │   ├── coleta_noticias_inpe.py
-│   │   ├── coleta_prodes_selenium.py
-│   │   └── validar_banco_provas.py
-│   │
-│   └── visualization/
-│
-├── tests/
-│
-├── README.md
-├── requirements.txt
-├── requirements-api.txt
-├── requirements-coleta.txt
-└── requirements-llm.txt
-```
-
----
-
-## Tecnologias Utilizadas
-
-- Python;
-- Streamlit;
-- Pandas;
-- Requests;
-- BeautifulSoup;
-- Selenium;
-- Matplotlib;
-- WordCloud;
-- FastAPI;
-- Uvicorn;
-- Pydantic;
-- Transformers;
-- Hugging Face;
-- PyTorch;
-- SentencePiece;
-- Git;
-- GitHub;
-- Streamlit Community Cloud;
-- Render;
-- Visual Studio Code.
+Os testes completos de IA local e memória com Qwen são executados no ambiente local.
 
 ---
 
 ## Metodologia
 
-O projeto utiliza princípios das metodologias:
+O projeto utiliza princípios de:
 
 - CRISP-DM;
 - TDSP.
 
-O ciclo aplicado inclui:
+O ciclo contempla:
 
 1. entendimento do problema;
 2. entendimento dos dados;
@@ -761,93 +637,31 @@ O ciclo aplicado inclui:
 
 ---
 
-## Ciclo de Ciência de Dados
-
-O EcoMonitor Brasil demonstra o ciclo completo:
-
-```text
-Problema ambiental
-        ↓
-Coleta de dados
-        ↓
-APIs / WebScraping / Selenium
-        ↓
-Tratamento com Pandas
-        ↓
-Análise e métricas
-        ↓
-FastAPI
-        ↓
-IA e memória conversacional
-        ↓
-Streamlit
-        ↓
-Insights ambientais
-```
-
----
-
 ## ESG e ODS
 
-O projeto está relacionado principalmente ao pilar:
+Pilar principal:
 
-**Environmental (E).**
+**Environmental (E)**
 
-Os dados utilizados ajudam a acompanhar:
+ODS:
 
-- clima;
-- desmatamento;
-- condições ambientais;
-- informações institucionais.
-
-ODS relacionados:
-
-### ODS 13
-
-Ação Contra a Mudança Global do Clima.
-
-### ODS 15
-
-Vida Terrestre.
+- ODS 13 — Ação Contra a Mudança Global do Clima;
+- ODS 15 — Vida Terrestre.
 
 ---
 
 ## Limitações
 
-As principais limitações são:
-
 - dependência de fontes externas;
-- alterações no HTML podem afetar WebScraping;
+- mudanças no HTML podem afetar o WebScraping;
 - alterações no TerraBrasilis podem exigir ajustes no Selenium;
-- arquivos CSV não são ideais para grandes volumes;
+- CSV não é ideal para grande escala;
 - armazenamento do Render gratuito é efêmero;
-- o modelo local possui custo computacional;
-- a execução do LLM depende do ambiente local;
-- conversas muito grandes podem aumentar o volume de dados;
-- a estratégia de notas mantém apenas informações consideradas relevantes;
-- conversas precisam ser tratadas com cuidado por conter dados fornecidos pelo usuário.
-
----
-
-## Documentação
-
-Documentos principais:
-
-- `docs/project_charter.md`
-- `docs/data_summary_report.md`
-- `docs/escolha_do_modelo.md`
-
-Esses documentos registram:
-
-- problema de negócio;
-- fontes de dados;
-- coleta;
-- processamento;
-- IA;
-- seleção de modelo;
-- memória conversacional;
-- limitações;
-- ciclo completo de Ciência de Dados.
+- os modelos locais possuem custo computacional;
+- as conversas utilizam persistência local;
+- a memória atual é especializada no domínio PRODES;
+- perguntas fora dos padrões implementados podem não ser interpretadas;
+- a execução completa do LLM depende do ambiente local.
 
 ---
 
@@ -855,22 +669,32 @@ Esses documentos registram:
 
 O projeto possui:
 
-- coleta de dados;
-- preparação;
-- análise;
-- dashboards;
+- coleta por APIs;
 - WebScraping;
 - Selenium;
+- preparação de dados;
+- análise;
+- dashboards;
 - FastAPI;
-- Streamlit;
 - deploy;
-- modelo local;
+- modelo local de classificação;
+- modelo generativo local;
 - Prompt Engineering;
-- classificação temática;
-- tratamento de erros;
 - memória conversacional;
+- tratamento de erros;
+- fallback;
 - teste de 10 interações;
-- painel de contexto da memória;
+- painel visual da memória;
 - documentação TDSP atualizada.
 
-O EcoMonitor Brasil representa uma solução completa de Ciência de Dados aplicada ao contexto ambiental, integrando aquisição, tratamento, análise, Inteligência Artificial e apresentação dos resultados.
+---
+
+## Conclusão
+
+O EcoMonitor Brasil demonstra o ciclo completo de Ciência de Dados aplicado ao contexto ambiental.
+
+A solução combina aquisição, preparação, análise, APIs, dashboards e Inteligência Artificial.
+
+Na etapa final, a memória conversacional permite explorar os dados PRODES de forma sequencial e contextualizada, enquanto o Python e o Pandas mantêm a responsabilidade pelos cálculos e o Qwen2.5-1.5B-Instruct transforma os fatos obtidos em respostas naturais.
+
+Essa separação melhora a confiabilidade da aplicação e demonstra uma integração prática entre Ciência de Dados, Prompt Engineering e modelos de linguagem.
