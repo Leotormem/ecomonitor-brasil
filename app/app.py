@@ -42,6 +42,11 @@ pagina = st.navigation(
                 icon="🌳",
             ),
             st.Page(
+                "paginas/conversa_ambiental.py",
+                title="Conversa Ambiental",
+                icon="💬",
+            ),
+            st.Page(
                 "paginas/api_ecomonitor.py",
                 title="API EcoMonitor",
                 icon="🔌",

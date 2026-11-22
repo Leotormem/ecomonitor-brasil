@@ -21,3 +21,6 @@ Thumbs.db
 
 # Arquivos temporários
 *.log
+
+# Conversas do TP5
+data/conversas/
