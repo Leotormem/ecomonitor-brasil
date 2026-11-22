@@ -185,3 +185,35 @@ O modelo alternativo avaliado foi:
 Apesar de possuir capacidade de geração de texto, ele apresentou menor desempenho no banco de provas e maior tempo médio de processamento para a tarefa de classificação temática.
 
 Por esse motivo, ele não foi escolhido como modelo principal do TP4.
+
+## Ambiente utilizado nos testes
+
+Os testes de desempenho e custo computacional dos modelos foram realizados no ambiente local utilizado para desenvolvimento do EcoMonitor Brasil.
+
+Configuração da máquina:
+
+- processador: Intel Core i5-12500H (12ª geração);
+- memória RAM: 32 GB;
+- GPU dedicada disponível: NVIDIA GeForce RTX 3060 Laptop GPU;
+- GPU integrada: Intel Iris Xe Graphics;
+- sistema operacional: Windows 11;
+- ambiente Python executado em ambiente virtual `.venv`.
+
+Embora a máquina possua uma GPU NVIDIA RTX 3060, os benchmarks registrados neste projeto foram executados em CPU.
+
+Os scripts utilizados para avaliação não configuraram explicitamente CUDA ou outro dispositivo de GPU no pipeline do Transformers. Portanto, os tempos apresentados representam o desempenho dos modelos utilizando o processador Intel Core i5-12500H.
+
+No ambiente medido, o mDeBERTa apresentou:
+
+- acurácia: 80,00%;
+- tempo médio por texto: 3,58 segundos;
+- tempo de carregamento: 4,01 segundos;
+- aproximadamente 531,79 MB de parâmetros.
+
+O Qwen2.5-1.5B-Instruct apresentou:
+
+- acurácia: 40,00%;
+- tempo médio por texto: 6,39 segundos;
+- tempo de carregamento: 5,58 segundos.
+
+Essas medições são específicas do ambiente utilizado e podem variar em outras máquinas ou quando os modelos são executados com aceleração por GPU.

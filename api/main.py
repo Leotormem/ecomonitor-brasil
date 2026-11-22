@@ -1,11 +1,29 @@
 import os
+from concurrent.futures import (
+    ThreadPoolExecutor,
+    TimeoutError as FutureTimeoutError,
+)
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi import FastAPI, HTTPException, Response
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+)
+
+from src.analysis.conversa_prodes import responder_pergunta
+from src.analysis.memoria_conversacional import (
+    adicionar_mensagem,
+    apagar_conversa,
+    atualizar_notas,
+    carregar_conversa,
+    criar_conversa,
+)
 
 
 # =========================================================
@@ -18,6 +36,17 @@ EM_RENDER = (
         "",
     ).lower()
     == "true"
+)
+
+
+# =========================================================
+# CONFIGURAÇÃO DO TIMEOUT DO LLM
+# =========================================================
+
+TEMPO_LIMITE_LLM_SEGUNDOS = 15
+
+EXECUTOR_LLM = ThreadPoolExecutor(
+    max_workers=1
 )
 
 
@@ -115,6 +144,11 @@ async def lifespan(_: FastAPI):
 
     MOTORES.clear()
 
+    EXECUTOR_LLM.shutdown(
+        wait=False,
+        cancel_futures=True,
+    )
+
 
 # =========================================================
 # CONFIGURAÇÃO DA API
@@ -123,11 +157,12 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="EcoMonitor Brasil API",
     description=(
-        "API para consulta, envio e análise "
-        "de dados ambientais utilizados pela "
-        "plataforma EcoMonitor Brasil."
+        "API para consulta, envio, análise "
+        "e memória conversacional de dados "
+        "ambientais utilizados pela plataforma "
+        "EcoMonitor Brasil."
     ),
-    version="1.1.0",
+    version="1.5.1",
     lifespan=lifespan,
 )
 
@@ -240,6 +275,30 @@ class PedidoAnalise(BaseModel):
         "classificacao"
     ] = "classificacao"
 
+    @field_validator(
+        "texto",
+        mode="before",
+    )
+    @classmethod
+    def validar_texto_vazio(
+        cls,
+        valor,
+    ):
+
+        if (
+            valor is None
+            or not isinstance(
+                valor,
+                str,
+            )
+            or not valor.strip()
+        ):
+            raise ValueError(
+                "O texto não pode estar vazio."
+            )
+
+        return valor
+
 
 class ResultadoAnalise(BaseModel):
 
@@ -265,19 +324,44 @@ class ResultadoAnalise(BaseModel):
 
 
 # =========================================================
+# MODELO — MENSAGEM DA CONVERSA
+# =========================================================
+
+class PedidoMensagem(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "texto": (
+                        "Qual estado teve maior "
+                        "desmatamento em 2025?"
+                    )
+                }
+            ]
+        },
+    )
+
+    texto: str = Field(
+        ...,
+        min_length=3,
+        max_length=1000,
+        description=(
+            "Mensagem enviada pelo usuário "
+            "para a conversa."
+        ),
+    )
+
+
+# =========================================================
 # ROTA INICIAL
 # =========================================================
 
 @app.get(
     "/",
-    summary=(
-        "Verificar funcionamento da API"
-    ),
-    description=(
-        "Retorna informações básicas sobre "
-        "o funcionamento da "
-        "EcoMonitor Brasil API."
-    ),
+    summary="Verificar funcionamento da API",
 )
 def inicio():
 
@@ -289,7 +373,7 @@ def inicio():
             "online",
 
         "versao":
-            "1.1.0",
+            "1.5.1",
 
         "llm_local_disponivel":
             not EM_RENDER,
@@ -297,21 +381,12 @@ def inicio():
 
 
 # =========================================================
-# GET — DADOS PRODES
+# GET — PRODES
 # =========================================================
 
 @app.get(
     "/prodes",
-    summary=(
-        "Consultar dados de "
-        "desmatamento PRODES"
-    ),
-    description=(
-        "Consulta os dados históricos "
-        "de desmatamento coletados do "
-        "PRODES/INPE. É possível filtrar "
-        "por UF e por ano."
-    ),
+    summary="Consultar dados de desmatamento PRODES",
 )
 def consultar_prodes(
     uf: str | None = None,
@@ -375,15 +450,7 @@ def consultar_prodes(
 
 @app.get(
     "/noticias",
-    summary=(
-        "Consultar notícias "
-        "ambientais do INPE"
-    ),
-    description=(
-        "Retorna as notícias ambientais "
-        "coletadas do portal do INPE "
-        "por Web Scraping."
-    ),
+    summary="Consultar notícias ambientais do INPE",
 )
 def consultar_noticias():
 
@@ -418,19 +485,13 @@ def consultar_noticias():
 
 
 # =========================================================
-# POST — NOVO REGISTRO AMBIENTAL
+# POST — REGISTROS
 # =========================================================
 
 @app.post(
     "/registros",
     status_code=201,
-    summary=(
-        "Enviar novo registro ambiental"
-    ),
-    description=(
-        "Recebe um novo registro ambiental "
-        "e armazena o dado em arquivo CSV."
-    ),
+    summary="Enviar novo registro ambiental",
 )
 def criar_registro(
     registro: RegistroAmbiental
@@ -493,20 +554,12 @@ def criar_registro(
 
 
 # =========================================================
-# GET — REGISTROS ENVIADOS
+# GET — REGISTROS
 # =========================================================
 
 @app.get(
     "/registros",
-    summary=(
-        "Consultar registros "
-        "ambientais enviados"
-    ),
-    description=(
-        "Retorna os registros ambientais "
-        "adicionados através da rota "
-        "POST /registros."
-    ),
+    summary="Consultar registros ambientais enviados",
 )
 def consultar_registros():
 
@@ -533,25 +586,13 @@ def consultar_registros():
 
 
 # =========================================================
-# POST — PROCESSAR TEXTO COM MODELO LOCAL
+# POST — PROCESSAR TEXTO
 # =========================================================
 
 @app.post(
     "/processar_texto",
     response_model=ResultadoAnalise,
-    summary=(
-        "Classificar texto ambiental "
-        "com IA local"
-    ),
-    description=(
-        "Recebe um texto ambiental e "
-        "utiliza o modelo local mDeBERTa "
-        "para classificá-lo em uma das "
-        "categorias do EcoMonitor Brasil. "
-        "O processamento com LLM está "
-        "disponível na execução local "
-        "do projeto."
-    ),
+    summary="Classificar texto ambiental com IA local",
 )
 def processar_texto(
     pedido: PedidoAnalise
@@ -573,11 +614,34 @@ def processar_texto(
             ),
         )
 
+    future = EXECUTOR_LLM.submit(
+        classificar_texto,
+        classificador,
+        pedido.texto,
+    )
+
     try:
 
-        resultado = classificar_texto(
-            classificador,
-            pedido.texto,
+        resultado = future.result(
+            timeout=TEMPO_LIMITE_LLM_SEGUNDOS
+        )
+
+    except FutureTimeoutError:
+
+        future.cancel()
+
+        print(
+            "[LLM] Tempo limite excedido."
+        )
+
+        raise HTTPException(
+            status_code=504,
+            detail=(
+                "O processamento do modelo "
+                "excedeu o limite de "
+                f"{TEMPO_LIMITE_LLM_SEGUNDOS} "
+                "segundos."
+            ),
         )
 
     except Exception as erro:
@@ -621,4 +685,215 @@ def processar_texto(
             resultado[
                 "motor"
             ],
+    )
+
+
+# =========================================================
+# POST — CRIAR CONVERSA
+# =========================================================
+
+@app.post(
+    "/conversas",
+    status_code=201,
+    summary="Criar nova conversa",
+)
+def nova_conversa():
+
+    conversa = criar_conversa()
+
+    return conversa
+
+
+# =========================================================
+# GET — CONSULTAR CONVERSA
+# =========================================================
+
+@app.get(
+    "/conversas/{conversa_id}",
+    summary="Consultar conversa",
+)
+def consultar_conversa(
+    conversa_id: str,
+):
+
+    try:
+
+        return carregar_conversa(
+            conversa_id
+        )
+
+    except ValueError:
+
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "ID de conversa inválido."
+            ),
+        )
+
+    except FileNotFoundError:
+
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "Conversa não encontrada."
+            ),
+        )
+
+
+# =========================================================
+# POST — MENSAGEM COM MEMÓRIA
+# =========================================================
+
+@app.post(
+    "/conversas/{conversa_id}/mensagens",
+    status_code=201,
+    summary="Enviar mensagem para a conversa",
+    description=(
+        "Processa perguntas sobre dados PRODES "
+        "mantendo contexto através das notas "
+        "da memória conversacional."
+    ),
+)
+def enviar_mensagem(
+    conversa_id: str,
+    pedido: PedidoMensagem,
+):
+
+    try:
+
+        conversa = carregar_conversa(
+            conversa_id
+        )
+
+        adicionar_mensagem(
+            conversa_id,
+            "user",
+            pedido.texto,
+        )
+
+        resultado = responder_pergunta(
+            pedido.texto,
+            notas=conversa["notas"],
+        )
+
+        atualizar_notas(
+            conversa_id,
+            uf=resultado.get(
+                "uf"
+            ),
+            ano=resultado.get(
+                "ano"
+            ),
+            tipo_consulta=resultado.get(
+                "tipo"
+            ),
+        )
+
+        adicionar_mensagem(
+            conversa_id,
+            "assistant",
+            resultado[
+                "resposta"
+            ],
+        )
+
+        conversa_atualizada = (
+            carregar_conversa(
+                conversa_id
+            )
+        )
+
+    except ValueError as erro:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(
+                erro
+            ),
+        )
+
+    except FileNotFoundError:
+
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "Conversa ou arquivo "
+                "de dados não encontrado."
+            ),
+        )
+
+    except Exception as erro:
+
+        print(
+            "[CONVERSA] Erro:",
+            erro,
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Erro interno durante "
+                "o processamento da conversa."
+            ),
+        )
+
+    return {
+        "id":
+            conversa_atualizada["id"],
+
+        "resposta":
+            resultado["resposta"],
+
+        "mensagens":
+            conversa_atualizada[
+                "mensagens"
+            ],
+
+        "notas":
+            conversa_atualizada[
+                "notas"
+            ],
+    }
+
+
+# =========================================================
+# DELETE — APAGAR CONVERSA
+# =========================================================
+
+@app.delete(
+    "/conversas/{conversa_id}",
+    status_code=204,
+    summary="Apagar conversa",
+)
+def excluir_conversa(
+    conversa_id: str,
+):
+
+    try:
+
+        apagar_conversa(
+            conversa_id
+        )
+
+    except ValueError:
+
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "ID de conversa inválido."
+            ),
+        )
+
+    except FileNotFoundError:
+
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "Conversa não encontrada."
+            ),
+        )
+
+    return Response(
+        status_code=204
     )
