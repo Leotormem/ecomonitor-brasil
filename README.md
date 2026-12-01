@@ -130,6 +130,8 @@ A página apresenta também o estado da memória:
 - estados lembrados;
 - último tipo de consulta.
 
+Durante o processamento local do modelo, a interface apresenta uma mensagem de carregamento para melhorar a experiência do usuário.
+
 ### API EcoMonitor
 
 Demonstra a integração da aplicação Streamlit com a API desenvolvida em FastAPI.
@@ -273,7 +275,7 @@ Para classificação ambiental, o mDeBERTa foi escolhido por apresentar melhor d
 
 ---
 
-## Ambiente dos Testes
+## Ambiente dos Testes de IA
 
 Os benchmarks foram executados em:
 
@@ -284,6 +286,55 @@ Os benchmarks foram executados em:
 - Windows 11.
 
 As medições registradas foram executadas em CPU.
+
+---
+
+## Ambiente Validado
+
+O ambiente utilizado para a execução final do projeto foi validado com:
+
+- Python 3.13.5;
+- Git 2.53.0.windows.1;
+- ambiente virtual `.venv`;
+- dependências Python verificadas com `pip check`.
+
+Comando utilizado:
+
+```powershell
+pip check
+```
+
+Resultado obtido:
+
+```text
+No broken requirements found.
+```
+
+Isso indica que, no ambiente utilizado para a validação final, não foram identificadas dependências quebradas ou incompatíveis entre os pacotes instalados.
+
+Também foi realizada a conferência do Git:
+
+```powershell
+git --version
+```
+
+Resultado:
+
+```text
+git version 2.53.0.windows.1
+```
+
+A versão do Python utilizada foi conferida com:
+
+```powershell
+python --version
+```
+
+Resultado:
+
+```text
+Python 3.13.5
+```
 
 ---
 
@@ -613,7 +664,19 @@ python -m src.baixar_modelo
 
 Esse comando deve ser executado pelo menos uma vez antes de utilizar localmente as funcionalidades que dependem dos modelos.
 
-### 7. Executar a FastAPI
+### 7. Validar as dependências
+
+```powershell
+pip check
+```
+
+O resultado esperado é:
+
+```text
+No broken requirements found.
+```
+
+### 8. Executar a FastAPI
 
 ```powershell
 uvicorn api.main:app
@@ -627,7 +690,7 @@ A documentação Swagger ficará disponível em:
 
 `http://127.0.0.1:8000/docs`
 
-### 8. Executar o Streamlit
+### 9. Executar o Streamlit
 
 Abra outro terminal, ative o mesmo ambiente virtual e execute:
 
@@ -743,7 +806,8 @@ O projeto possui:
 - teste de 10 interações;
 - painel visual da memória;
 - documentação TDSP atualizada;
-- script único para download dos modelos locais.
+- script único para download dos modelos locais;
+- ambiente Python validado com `pip check`.
 
 ---
 
@@ -754,5 +818,7 @@ O EcoMonitor Brasil demonstra o ciclo completo de Ciência de Dados aplicado ao 
 A solução combina aquisição, preparação, análise, APIs, dashboards e Inteligência Artificial.
 
 Na etapa final, a memória conversacional permite explorar os dados PRODES de forma sequencial e contextualizada, enquanto o Python e o Pandas mantêm a responsabilidade pelos cálculos e o Qwen2.5-1.5B-Instruct transforma os fatos obtidos em respostas naturais.
+
+O ambiente final também foi validado quanto à consistência das dependências, reforçando a reprodutibilidade da solução.
 
 Essa separação melhora a confiabilidade da aplicação e demonstra uma integração prática entre Ciência de Dados, Prompt Engineering e modelos de linguagem.

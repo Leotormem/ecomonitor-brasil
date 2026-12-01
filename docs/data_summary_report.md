@@ -23,7 +23,11 @@ As tecnologias utilizadas incluem:
 - FastAPI;
 - Streamlit;
 - Transformers;
-- modelos de linguagem locais.
+- modelos de linguagem locais;
+- Prompt Engineering;
+- Git e GitHub.
+
+A solução final combina coleta, preparação, análise, visualização, API, Inteligência Artificial, memória conversacional e deploy.
 
 ---
 
@@ -32,17 +36,19 @@ As tecnologias utilizadas incluem:
 | Fonte | Tipo | Método | Uso |
 |---|---|---|---|
 | Open-Meteo | API | Requests | Dados climáticos |
-| INPE | Web | BeautifulSoup | Notícias |
-| PRODES | Página dinâmica | Selenium | Desmatamento |
-| Usuário | API | FastAPI | Registros |
+| INPE | Web | Requests + BeautifulSoup | Notícias ambientais |
+| TerraBrasilis / PRODES | Página dinâmica | Selenium + BeautifulSoup | Desmatamento |
+| Usuário | API | FastAPI | Registros ambientais |
 | Usuário | CSV | Streamlit | Dados complementares |
-| Conversa | JSON | FastAPI | Memória |
+| Conversa | JSON | FastAPI | Memória conversacional |
 
 ---
 
 ## 2. Open-Meteo
 
-Dados:
+A Open-Meteo é utilizada para obtenção de dados meteorológicos.
+
+Indicadores principais:
 
 - temperatura máxima;
 - temperatura mínima;
@@ -62,9 +68,13 @@ Pandas
 Streamlit
 ```
 
+Os dados são utilizados no Dashboard Climático.
+
 ---
 
 ## 3. INPE
+
+O INPE é utilizado como fonte de notícias ambientais.
 
 Dados principais:
 
@@ -78,15 +88,23 @@ Arquivo:
 Uso:
 
 - Radar Ambiental;
-- contagem;
+- contagem de notícias;
 - análise textual;
-- nuvem de palavras.
+- nuvem de palavras;
+- acesso às fontes originais.
+
+O tratamento inclui:
+
+- remoção de registros vazios;
+- limpeza de texto;
+- eliminação de duplicidades;
+- organização em DataFrame.
 
 ---
 
 ## 4. PRODES / TerraBrasilis
 
-O PRODES é a principal fonte utilizada na etapa conversacional.
+O PRODES é a principal fonte de dados históricos de desmatamento utilizada pelo projeto.
 
 Campos:
 
@@ -94,19 +112,30 @@ Campos:
 |---|---|
 | UF | Unidade federativa |
 | Ano | Ano de referência |
-| Area_km2 | Área desmatada |
+| Area_km2 | Área desmatada em km² |
 
 Arquivo:
 
 `data/processed/desmatamento_prodes.csv`
 
+Os dados são utilizados tanto no dashboard quanto na memória conversacional.
+
 ---
 
-## 5. Selenium
+## 5. Coleta Dinâmica com Selenium
 
-O TerraBrasilis possui conteúdo carregado via JavaScript.
+A tabela do TerraBrasilis é carregada dinamicamente por JavaScript.
 
-O processo utilizado é:
+Por esse motivo, foi utilizado Selenium para:
+
+- abrir a página;
+- executar o JavaScript;
+- aguardar o carregamento dos dados;
+- capturar o HTML renderizado.
+
+Depois disso, o BeautifulSoup realiza a extração dos dados.
+
+Fluxo:
 
 ```text
 TerraBrasilis
@@ -122,49 +151,66 @@ Pandas
 CSV
 ```
 
+Script:
+
+`src/data/coleta_prodes_selenium.py`
+
 ---
 
-## 6. Snapshot
+## 6. Snapshot da Coleta
 
-Arquivo:
+O HTML renderizado é armazenado em:
 
 `data/raw/terrabrasilis_prodes_renderizado.html`
 
-Uso:
+O snapshot é utilizado para:
 
 - rastreabilidade;
+- conferência;
 - depuração;
-- conferência.
+- validação da coleta.
 
 ---
 
-## 7. Tratamento PRODES
+## 7. Tratamento dos Dados PRODES
 
-São realizadas operações de:
+Após a coleta são executadas etapas de limpeza e transformação.
 
-- identificação de UF;
-- limpeza;
-- conversão de ano;
-- remoção de unidade;
-- conversão de número brasileiro;
-- criação de `Area_km2`.
+Entre elas:
+
+- identificação da UF;
+- limpeza dos textos;
+- extração do ano;
+- remoção da unidade de medida;
+- conversão do formato numérico brasileiro;
+- criação da coluna `Area_km2`.
+
+Exemplo:
+
+`1.234,56`
+
+é convertido para:
+
+`1234.56`
 
 ---
 
 ## 8. Validação PRODES
 
-São verificadas:
+Antes de salvar os dados são verificadas condições como:
 
-- presença de registros;
-- UFs esperadas;
-- linhas anuais;
+- DataFrame não vazio;
+- presença das UFs esperadas;
+- presença de linhas anuais;
 - conversão numérica;
-- quantidade de dados.
+- quantidade mínima de registros;
+- proteção contra coleta incompleta.
 
-A coleta utilizada possui aproximadamente:
+A coleta utilizada no projeto possui aproximadamente:
 
 - 342 registros;
-- 9 UFs.
+- 9 unidades federativas;
+- série histórica até 2025.
 
 ---
 
@@ -177,17 +223,43 @@ Os dados são utilizados em:
 - memória conversacional;
 - cálculos da Conversa Ambiental.
 
-Consultas possíveis:
+Consultas e análises disponíveis:
 
 - maior área desmatada;
+- ano de maior desmatamento;
+- média anual;
+- série histórica;
+- comparação entre estados;
 - valor de uma UF em determinado ano;
-- comparação de anos;
+- comparação entre anos;
 - diferença absoluta;
 - variação percentual.
 
 ---
 
-## 10. Registros Ambientais
+## 10. Visualizações PRODES
+
+A página Desmatamento PRODES apresenta visualizações destinadas a facilitar a interpretação dos dados.
+
+Entre elas:
+
+- indicadores numéricos;
+- evolução histórica do desmatamento;
+- comparação entre estados;
+- filtros por UF;
+- filtros por período;
+- seleção do ano para comparação.
+
+Essas visualizações ajudam a identificar:
+
+- períodos de maior desmatamento;
+- tendências históricas;
+- diferenças entre unidades federativas;
+- variações temporais.
+
+---
+
+## 11. Registros Ambientais
 
 Arquivo:
 
@@ -211,24 +283,27 @@ Consulta:
 
 ---
 
-## 11. Validação
+## 12. Validação com Pydantic
 
-Pydantic valida:
+A FastAPI utiliza Pydantic para validar:
 
-- estrutura;
-- campos;
+- estrutura das requisições;
+- campos obrigatórios;
 - tipos;
-- tamanhos.
+- tamanhos;
+- respostas estruturadas.
+
+A aplicação utiliza Response Models para garantir respostas consistentes.
 
 ---
 
-## 12. Banco de Provas de IA
+## 13. Banco de Provas de IA
 
 Arquivo:
 
 `data/analisador/banco_de_provas.csv`
 
-Contém:
+O banco possui:
 
 - 30 exemplos;
 - 6 categorias;
@@ -243,9 +318,11 @@ Categorias:
 - poluicao;
 - monitoramento_ambiental.
 
+Os rótulos foram definidos antes dos testes para reduzir viés na avaliação.
+
 ---
 
-## 13. Resultados mDeBERTa
+## 14. Resultados do mDeBERTa
 
 Arquivo:
 
@@ -253,14 +330,18 @@ Arquivo:
 
 Resultado:
 
-- 24/30;
+- 24 acertos em 30;
 - 80% de acurácia;
 - 3,58 segundos por texto;
 - 4,01 segundos de carregamento.
 
+A meta de classificação definida no projeto foi de pelo menos 70% de acurácia.
+
+O modelo superou essa meta.
+
 ---
 
-## 14. Resultados Qwen na Classificação
+## 15. Resultados do Qwen na Classificação
 
 Arquivo:
 
@@ -268,39 +349,135 @@ Arquivo:
 
 Resultado:
 
-- 12/30;
+- 12 acertos em 30;
 - 40% de acurácia;
 - 6,39 segundos por texto;
 - 5,58 segundos de carregamento.
 
 O Qwen não foi escolhido para a tarefa de classificação.
 
+O mDeBERTa apresentou melhor desempenho e menor tempo médio.
+
 ---
 
-## 15. Uso do Qwen no TP5
+## 16. Escolha do Modelo de Classificação
 
-Apesar do desempenho inferior na classificação zero-shot, o Qwen2.5-1.5B-Instruct foi utilizado no TP5 em uma tarefa diferente:
+A escolha do modelo considerou:
+
+- desempenho;
+- custo computacional;
+- tempo de carregamento;
+- tempo de inferência;
+- acessibilidade local;
+- possibilidade de execução offline.
+
+Modelo escolhido:
+
+`MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7`
+
+A justificativa detalhada está disponível em:
+
+`docs/escolha_do_modelo.md`
+
+---
+
+## 17. Ambiente dos Testes
+
+Os testes foram realizados em:
+
+- Intel Core i5-12500H;
+- 32 GB de memória RAM;
+- NVIDIA GeForce RTX 3060 Laptop GPU disponível;
+- Intel Iris Xe Graphics;
+- Windows 11.
+
+As medições registradas foram realizadas em CPU.
+
+---
+
+## 18. Ambiente Final Validado
+
+A execução final foi validada com:
+
+- Python 3.13.5;
+- Git 2.53.0.windows.1;
+- ambiente virtual `.venv`.
+
+A consistência das dependências foi verificada com:
+
+```powershell
+pip check
+```
+
+Resultado:
+
+```text
+No broken requirements found.
+```
+
+Isso indica que o ambiente utilizado na validação final não apresentou dependências quebradas.
+
+---
+
+## 19. Download dos Modelos Locais
+
+O projeto utiliza dois modelos do Hugging Face:
+
+### mDeBERTa
+
+Utilizado para classificação ambiental.
+
+### Qwen2.5-1.5B-Instruct
+
+Utilizado para geração de respostas conversacionais.
+
+Os modelos podem ser baixados através de:
+
+```powershell
+python -m src.baixar_modelo
+```
+
+O script realiza o download de:
+
+- tokenizer do mDeBERTa;
+- pesos do mDeBERTa;
+- tokenizer do Qwen;
+- pesos do Qwen.
+
+Após o download, o projeto utiliza:
+
+`local_files_only=True`
+
+permitindo execução local sem novo download.
+
+---
+
+## 20. Uso do Qwen no TP5
+
+Apesar do desempenho inferior na classificação, o Qwen2.5-1.5B-Instruct foi utilizado em outra tarefa:
 
 **geração de resposta conversacional baseada em fatos já calculados.**
 
-Nesse cenário, o modelo não precisa identificar sozinho a categoria ou calcular valores.
+Nesse cenário, o modelo não realiza os cálculos ambientais.
 
-Ele recebe um fato estruturado e apenas produz uma resposta natural.
+Ele recebe um fato estruturado e gera uma resposta natural.
 
 ---
 
-## 16. Separação entre Cálculo e Linguagem
+## 21. Separação entre Cálculo e Linguagem
 
-A aplicação separa:
+A solução segue o princípio:
 
-### Python/Pandas
+**o painel calcula; o modelo conversa.**
+
+### Python / Pandas
 
 Responsável por:
 
-- ler o PRODES;
+- ler os dados PRODES;
 - filtrar;
-- calcular;
 - comparar;
+- calcular;
 - produzir o fato.
 
 ### Memória
@@ -310,18 +487,53 @@ Responsável por:
 - UF atual;
 - ano atual;
 - ano anterior;
-- estados citados;
+- UFs citadas;
 - histórico.
 
 ### Qwen
 
 Responsável por:
 
-- converter o fato calculado em linguagem natural.
+- transformar o fato calculado em linguagem natural.
+
+Fluxo:
+
+```text
+Pergunta
+   ↓
+Memória contextual
+   ↓
+PRODES
+   ↓
+Python / Pandas
+   ↓
+Fato calculado
+   ↓
+Qwen
+   ↓
+Resposta
+```
 
 ---
 
-## 17. Exemplo de Dado Enviado ao LLM
+## 22. Prompt Engineering
+
+O prompt utilizado na conversa informa ao modelo:
+
+- utilizar somente o fato fornecido;
+- não inventar dados;
+- não alterar números;
+- não alterar anos;
+- não alterar estados;
+- responder em português;
+- ser objetivo;
+- não explicar detalhes internos do sistema.
+
+Essa abordagem reduz o risco de alucinações.
+
+---
+
+## 23. Exemplo de Integração LLM
 
 Pergunta:
 
@@ -339,27 +551,17 @@ Resposta:
 
 `O estado que teve maior desmatamento em 2025 foi o Pará, com 2064.00 km².`
 
----
+A API retorna separadamente:
 
-## 18. Prompt Engineering
-
-O prompt informa ao modelo:
-
-- use somente o fato;
-- não invente dados;
-- não altere números;
-- não altere anos;
-- não altere estados;
-- responda em português;
-- seja objetivo.
-
-Essa abordagem busca reduzir alucinações.
+- resposta;
+- fato calculado;
+- motor utilizado.
 
 ---
 
-## 19. Dados da Memória
+## 24. Dados da Memória
 
-Cada conversa contém:
+Cada conversa possui estrutura semelhante a:
 
 ```json
 {
@@ -377,7 +579,7 @@ Cada conversa contém:
 
 ---
 
-## 20. Armazenamento das Conversas
+## 25. Armazenamento das Conversas
 
 Diretório:
 
@@ -386,17 +588,17 @@ Diretório:
 Características:
 
 - um arquivo por conversa;
-- UUID;
+- identificador UUID;
 - histórico;
-- notas;
+- notas estruturadas;
 - exclusão disponível;
 - diretório fora do Git.
 
 ---
 
-## 21. Teste de 10 Interações
+## 26. Teste de Memória Conversacional
 
-Perguntas:
+Foi realizado um teste com 10 interações consecutivas:
 
 1. Qual estado teve maior desmatamento em 2025?
 2. E no ano anterior?
@@ -414,78 +616,173 @@ Resultado:
 - 10 perguntas;
 - 10 respostas;
 - 20 mensagens;
-- memória preservada;
-- recuperação da primeira UF.
+- contexto preservado;
+- Pará e Acre mantidos na memória;
+- recuperação correta da primeira UF citada.
 
 ---
 
-## 22. Integração com FastAPI
+## 27. FastAPI
 
-Endpoints:
+A FastAPI disponibiliza os dados e serviços do projeto.
 
+Principais endpoints:
+
+- `GET /`
+- `GET /prodes`
+- `GET /noticias`
+- `GET /registros`
+- `POST /registros`
+- `POST /processar_texto`
 - `POST /conversas`
 - `GET /conversas/{conversa_id}`
 - `POST /conversas/{conversa_id}/mensagens`
 - `DELETE /conversas/{conversa_id}`
 
-A rota de mensagens retorna:
-
-- resposta;
-- fato calculado;
-- motor utilizado;
-- histórico;
-- notas.
+A documentação automática é disponibilizada através do Swagger.
 
 ---
 
-## 23. Fallback
+## 28. Tratamento de Erros
 
-Caso o Qwen falhe:
+A API possui tratamento para diferentes cenários.
+
+Entre os códigos utilizados estão:
+
+- 404 — recurso não encontrado;
+- 422 — entrada inválida;
+- 500 — erro interno;
+- 503 — modelo indisponível;
+- 504 — timeout de processamento.
+
+Essas respostas permitem feedback mais claro ao usuário e melhor robustez da aplicação.
+
+---
+
+## 29. Fallback
+
+Caso o Qwen apresente falha:
 
 ```text
 motor_conversa = python-fallback
 ```
 
-A resposta factual do Python é retornada.
+Nesse cenário, a resposta factual calculada pelo Python é retornada diretamente.
 
-Isso impede que a indisponibilidade do LLM interrompa o acesso aos dados.
+Assim, a indisponibilidade do modelo não interrompe a consulta aos dados.
 
 ---
 
-## 24. Session State
+## 30. Session State
 
 O Streamlit utiliza `st.session_state` para manter:
 
 - ID da conversa;
 - histórico visível;
-- notas atuais.
+- notas de contexto;
+- dados enviados por upload.
+
+Na página Base de Dados, por exemplo:
+
+`st.session_state["dados_upload"]`
+
+mantém os dados enviados disponíveis durante a sessão.
 
 ---
 
-## 25. Painel da Memória
+## 31. Cache
+
+A aplicação utiliza `st.cache_data` para reduzir leituras repetitivas e melhorar o desempenho.
+
+O cache está presente em:
+
+`app/paginas/desmatamento.py`
+
+e:
+
+`app/paginas/radar_ambiental.py`
+
+Configuração utilizada:
+
+```python
+@st.cache_data(ttl=600)
+```
+
+Isso mantém os resultados em cache por até 600 segundos.
+
+Benefícios:
+
+- redução de leituras repetidas;
+- menor tempo de carregamento;
+- melhor desempenho;
+- melhor experiência do usuário.
+
+---
+
+## 32. Upload e Download
+
+A página Base de Dados implementa:
+
+- `st.file_uploader`;
+- validação do CSV;
+- métricas;
+- visualização;
+- análise da estrutura;
+- estatísticas descritivas;
+- `st.download_button`.
+
+Também utiliza Session State para preservar os dados durante a sessão.
+
+---
+
+## 33. Painel da Memória
 
 A página Conversa Ambiental apresenta:
 
 - UF atual;
 - ano atual;
 - ano anterior;
-- UFs citadas;
+- quantidade de UFs citadas;
 - estados lembrados;
 - último tipo de consulta.
 
-Isso torna visível para o usuário o contexto mantido pelo sistema.
+Isso torna o contexto da memória visível para o usuário.
 
 ---
 
-## 26. Organização dos Dados
+## 34. Experiência do Usuário
+
+A aplicação possui:
+
+- menu multipáginas;
+- títulos e seções organizadas;
+- métricas;
+- filtros;
+- gráficos;
+- chat;
+- mensagens de erro;
+- mensagens de sucesso;
+- spinners de carregamento.
+
+Na Conversa Ambiental, a aplicação informa que a primeira resposta local pode levar alguns segundos e apresenta:
+
+`Carregando o modelo local e processando sua pergunta...`
+
+durante o processamento.
+
+Essa melhoria foi adicionada para deixar o uso mais claro e fluido.
+
+---
+
+## 35. Organização dos Dados
 
 ### `data/raw/`
 
-Dados brutos.
+Dados brutos e snapshots.
 
 ### `data/processed/`
 
-Dados processados.
+Dados tratados e utilizados pela aplicação.
 
 ### `data/analisador/`
 
@@ -493,123 +790,292 @@ Banco de provas e resultados dos modelos.
 
 ### `data/conversas/`
 
-Memória das conversas.
+Arquivos temporários de memória conversacional.
 
 ---
 
-## 27. Qualidade dos Dados
+## 36. Qualidade dos Dados
 
 ### Open-Meteo
 
+Verificações:
+
 - resposta válida;
-- indicadores presentes.
+- indicadores presentes;
+- estrutura adequada.
 
 ### INPE
 
+Verificações:
+
 - títulos válidos;
 - URLs;
+- registros não vazios;
 - remoção de duplicidades.
 
 ### PRODES
 
-- registros válidos;
-- UFs;
-- anos;
-- conversão numérica.
+Verificações:
+
+- presença de registros;
+- UFs esperadas;
+- anos válidos;
+- conversão numérica;
+- quantidade de dados.
 
 ### IA
 
-- banco rotulado previamente;
-- resultados registrados.
+Verificações:
+
+- banco rotulado antes dos testes;
+- resultados armazenados;
+- comparação entre modelos.
 
 ### Conversas
 
+Verificações:
+
 - UUID;
-- separação por conversa;
-- notas;
+- separação entre conversas;
 - histórico;
+- notas;
 - exclusão.
 
 ---
 
-## 28. Produção
+## 37. Metas e Resultados
+
+As principais metas mensuráveis do projeto foram:
+
+### Fontes
+
+Meta:
+
+integrar pelo menos três formas ou fontes de aquisição.
+
+Resultado:
+
+- Open-Meteo;
+- INPE;
+- TerraBrasilis/PRODES.
+
+Status:
+
+atingida.
+
+### Classificação
+
+Meta:
+
+mínimo de 70% de acurácia.
+
+Resultado:
+
+80%.
+
+Status:
+
+atingida.
+
+### Memória
+
+Meta:
+
+manter contexto por pelo menos 10 perguntas.
+
+Resultado:
+
+10 perguntas e 20 mensagens armazenadas.
+
+Status:
+
+atingida.
+
+### Reprodutibilidade
+
+Meta:
+
+disponibilizar código, dependências, documentação e modelos necessários.
+
+Resultado:
+
+- GitHub;
+- requirements;
+- README;
+- script de download;
+- documentação do ambiente.
+
+Status:
+
+atingida.
+
+---
+
+## 38. Produção
 
 O Streamlit está publicado no Streamlit Community Cloud.
 
 A FastAPI está publicada no Render.
 
-Os modelos locais não são executados no Render gratuito por limitação de recursos.
+Os modelos locais não são executados no Render gratuito por limitações de recursos.
 
-A execução completa da IA é realizada localmente.
-
----
-
-## 29. Limitações
-
-- dependência de fontes externas;
-- HTML sujeito a mudanças;
-- Selenium mais pesado;
-- CSV limitado para escala;
-- armazenamento efêmero no Render;
-- modelos locais exigem memória e CPU;
-- memória especializada no PRODES;
-- perguntas fora dos padrões podem não ser reconhecidas;
-- persistência local não é indicada para grande volume.
+A execução completa de IA é realizada localmente.
 
 ---
 
-## 30. Ciclo de Ciência de Dados
+## 39. Artefatos CRISP-DM e TDSP
+
+O projeto possui os seguintes documentos:
+
+### CRISP-DM
+
+`docs/crisp_dm.md`
+
+Registra as seis etapas:
+
+- entendimento do negócio;
+- entendimento dos dados;
+- preparação;
+- modelagem;
+- avaliação;
+- implantação.
+
+### TDSP
+
+`docs/project_charter.md`
+
+e:
+
+`docs/data_summary_report.md`
+
+Esses documentos registram:
+
+- problema;
+- objetivos;
+- stakeholders;
+- escopo;
+- fontes;
+- qualidade;
+- riscos;
+- métricas;
+- decisões técnicas;
+- resultados.
+
+### Escolha do Modelo
+
+`docs/escolha_do_modelo.md`
+
+Documenta:
+
+- benchmark;
+- desempenho;
+- custo computacional;
+- acessibilidade;
+- modelo escolhido.
+
+---
+
+## 40. Ciclo Completo de Ciência de Dados
+
+O fluxo final pode ser representado por:
 
 ```text
-Problema
-   ↓
+Problema de negócio
+        ↓
+Entendimento dos dados
+        ↓
 Coleta
-   ↓
-API / Scraping / Selenium
-   ↓
+        ↓
 Preparação
-   ↓
-Pandas
-   ↓
+        ↓
 Análise
-   ↓
+        ↓
+Visualização
+        ↓
+Modelagem
+        ↓
+Avaliação
+        ↓
 FastAPI
-   ↓
-Memória
-   ↓
-LLM
-   ↓
+        ↓
+Memória + LLM
+        ↓
 Streamlit
-   ↓
+        ↓
+Implantação
+        ↓
 Insight
 ```
 
 ---
 
-## 31. ESG e ODS
+## 41. ESG e ODS
 
-Os dados climáticos se relacionam principalmente ao ODS 13.
+O EcoMonitor Brasil está relacionado ao pilar Environmental do ESG.
 
-Os dados PRODES se relacionam ao ODS 15.
+### ODS 13
 
-A solução facilita:
+Relacionado principalmente aos dados climáticos.
 
-- análise histórica;
-- comparação;
-- consulta;
-- interpretação;
-- comunicação de resultados.
+### ODS 15
+
+Relacionado principalmente aos dados PRODES.
+
+A variação percentual da área desmatada entre dois anos é um exemplo de indicador que pode apoiar decisões.
+
+Caso seja identificado aumento relevante do desmatamento em determinada região, gestores públicos, órgãos ambientais ou organizações não governamentais podem utilizar a informação para:
+
+- priorizar fiscalização;
+- ampliar monitoramento;
+- direcionar equipes;
+- avaliar ações de conservação;
+- comparar resultados de políticas ambientais.
+
+---
+
+## 42. Limitações
+
+As principais limitações atuais são:
+
+- dependência de fontes externas;
+- alterações de HTML podem afetar o Web Scraping;
+- mudanças no TerraBrasilis podem exigir ajustes no Selenium;
+- CSV não é ideal para grande escala;
+- armazenamento do Render gratuito é efêmero;
+- modelos locais exigem recursos computacionais;
+- memória especializada no domínio PRODES;
+- perguntas fora dos padrões podem não ser reconhecidas;
+- persistência local não é indicada para alto volume;
+- execução completa do LLM depende do ambiente local.
 
 ---
 
 ## Conclusão
 
-O EcoMonitor Brasil utiliza diferentes fontes e técnicas de aquisição para construir uma solução ambiental integrada.
+O EcoMonitor Brasil utiliza diferentes fontes, técnicas de coleta e métodos de análise para construir uma solução ambiental integrada.
 
-Os dados são coletados, tratados e analisados antes de serem apresentados.
+O projeto percorre o ciclo completo de Ciência de Dados:
 
-No TP5, os dados PRODES passaram também a alimentar uma memória conversacional.
+- definição do problema;
+- coleta;
+- preparação;
+- análise;
+- visualização;
+- modelagem;
+- avaliação;
+- implantação.
 
-A solução final utiliza Python e Pandas para produzir fatos confiáveis e utiliza Qwen2.5-1.5B-Instruct para transformar esses fatos em respostas naturais.
+Os dados reais permanecem responsáveis pela geração dos indicadores.
 
-Dessa forma, o LLM complementa o ciclo de Ciência de Dados sem substituir os cálculos determinísticos realizados sobre os dados reais.
+Python e Pandas realizam os cálculos determinísticos.
+
+Os modelos de linguagem são utilizados em tarefas específicas:
+
+- mDeBERTa para classificação ambiental;
+- Qwen2.5-1.5B-Instruct para geração da resposta conversacional.
+
+A memória permite que o usuário realize perguntas contextuais sem repetir todas as informações.
+
+Os artefatos CRISP-DM e TDSP registram o processo completo, enquanto GitHub, README e arquivos de dependência apoiam a reprodutibilidade.
+
+Dessa forma, o projeto demonstra uma aplicação completa de Ciência de Dados, Inteligência Artificial e Prompt Engineering aplicada ao monitoramento ambiental, ao pilar Environmental do ESG e aos ODS 13 e 15.

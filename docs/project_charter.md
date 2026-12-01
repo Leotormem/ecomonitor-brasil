@@ -32,10 +32,10 @@ Desenvolver uma aplicação de Ciência de Dados capaz de integrar, organizar, a
 
 ## Objetivos Específicos
 
-- Integrar fontes públicas.
+- Integrar fontes públicas de dados ambientais.
 - Realizar coleta por APIs.
-- Utilizar WebScraping.
-- Utilizar Selenium.
+- Utilizar Web Scraping.
+- Utilizar Selenium em páginas dinâmicas.
 - Preparar dados com Pandas.
 - Armazenar dados estruturados.
 - Criar dashboards em Streamlit.
@@ -43,7 +43,7 @@ Desenvolver uma aplicação de Ciência de Dados capaz de integrar, organizar, a
 - Criar API própria com FastAPI.
 - Implementar endpoints GET e POST.
 - Integrar Streamlit e FastAPI.
-- Integrar modelo local de linguagem.
+- Integrar modelos locais de linguagem.
 - Utilizar Prompt Engineering.
 - Implementar classificação ambiental.
 - Implementar memória conversacional.
@@ -59,21 +59,30 @@ O projeto está relacionado principalmente ao pilar:
 
 **Environmental (E).**
 
+O foco está no acompanhamento, análise e comunicação de informações ambientais que possam apoiar o monitoramento de condições climáticas e de desmatamento.
+
 ---
 
 ## ODS
 
-### ODS 13
+### ODS 13 — Ação Contra a Mudança Global do Clima
 
-Ação Contra a Mudança Global do Clima.
+Relaciona-se aos dados meteorológicos utilizados pela aplicação, como:
 
-Relaciona-se aos dados meteorológicos utilizados pela aplicação.
+- temperatura máxima;
+- temperatura mínima;
+- precipitação.
 
-### ODS 15
+### ODS 15 — Vida Terrestre
 
-Vida Terrestre.
+Relaciona-se principalmente aos dados históricos de desmatamento do PRODES.
 
-Relaciona-se principalmente aos dados históricos de desmatamento PRODES.
+A plataforma permite acompanhar:
+
+- evolução do desmatamento;
+- comparação entre estados;
+- variação entre anos;
+- identificação de períodos de maior pressão sobre a cobertura vegetal.
 
 ---
 
@@ -90,6 +99,21 @@ Relaciona-se principalmente aos dados históricos de desmatamento PRODES.
 
 ---
 
+## Stakeholders
+
+Os principais stakeholders são:
+
+- usuários da aplicação;
+- gestores públicos;
+- órgãos ambientais;
+- organizações não governamentais;
+- pesquisadores;
+- instituições acadêmicas;
+- empresas interessadas em indicadores ESG;
+- desenvolvedor responsável pelo projeto.
+
+---
+
 ## Escopo
 
 O projeto contempla:
@@ -98,17 +122,20 @@ O projeto contempla:
 - Streamlit;
 - Pandas;
 - APIs;
-- WebScraping;
+- Web Scraping;
+- BeautifulSoup;
 - Selenium;
 - FastAPI;
 - Pydantic;
-- modelos locais;
+- modelos locais de linguagem;
 - Prompt Engineering;
 - memória conversacional;
 - dashboards;
+- visualizações;
+- upload e download de dados;
 - deploy;
 - Git e GitHub;
-- documentação TDSP.
+- documentação CRISP-DM e TDSP.
 
 ---
 
@@ -118,9 +145,15 @@ O projeto contempla:
 
 Fornece dados climáticos.
 
+Principais indicadores:
+
+- temperatura máxima;
+- temperatura mínima;
+- precipitação.
+
 ### INPE
 
-Fornece notícias ambientais.
+Fornece notícias ambientais utilizadas no Radar Ambiental.
 
 ### TerraBrasilis / PRODES
 
@@ -136,25 +169,28 @@ Principais campos:
 
 ## Ciclo de Ciência de Dados
 
-O projeto aplica:
+O projeto aplica as seguintes etapas:
 
 1. entendimento do problema;
 2. identificação das fontes;
 3. coleta;
 4. limpeza;
 5. transformação;
-6. análise;
-7. modelagem;
-8. IA;
-9. avaliação;
-10. implantação;
-11. apresentação.
+6. análise exploratória;
+7. cálculo de indicadores;
+8. visualização;
+9. modelagem e Inteligência Artificial;
+10. avaliação;
+11. implantação;
+12. apresentação dos resultados.
+
+Esse fluxo permite demonstrar o ciclo completo de Ciência de Dados desde a aquisição dos dados até a disponibilização dos resultados para o usuário.
 
 ---
 
 ## Arquitetura
 
-A aplicação é multipáginas.
+A aplicação utiliza uma arquitetura multipáginas em Streamlit.
 
 Páginas:
 
@@ -167,22 +203,37 @@ Páginas:
 - Base de Dados;
 - Sobre.
 
+A FastAPI funciona como camada de serviços e disponibilização dos dados.
+
 ---
 
 ## Inteligência Artificial — TP4
 
-Foi implementada classificação temática de textos ambientais.
+Foi implementada uma funcionalidade de classificação temática de textos ambientais.
 
 Modelo principal:
 
 `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7`
 
-O modelo foi escolhido após comparação com Qwen2.5-1.5B-Instruct.
+O modelo foi escolhido após comparação com:
 
-O mDeBERTa obteve:
+`Qwen/Qwen2.5-1.5B-Instruct`
 
-- 24/30;
-- 80% de acurácia.
+### Resultado do mDeBERTa
+
+- 24 acertos em 30;
+- 80% de acurácia;
+- tempo médio de 3,58 segundos por texto;
+- tempo de carregamento de 4,01 segundos.
+
+### Resultado do Qwen na mesma tarefa
+
+- 12 acertos em 30;
+- 40% de acurácia;
+- tempo médio de 6,39 segundos por texto;
+- tempo de carregamento de 5,58 segundos.
+
+Para classificação ambiental, o mDeBERTa foi escolhido por apresentar melhor desempenho e menor custo de processamento no banco de provas do projeto.
 
 ---
 
@@ -215,6 +266,7 @@ A memória permite compreender referências como:
 - `Quanto ele caiu?`
 - `E o Acre?`
 - `Compare com 2025.`
+- `Volte para o Pará.`
 
 ---
 
@@ -224,7 +276,7 @@ A estratégia final segue o princípio:
 
 **o painel calcula; o modelo conversa.**
 
-A aplicação não utiliza o modelo para calcular os valores ambientais.
+A aplicação não utiliza o modelo generativo para calcular valores ambientais.
 
 Python e Pandas realizam os cálculos diretamente sobre os dados PRODES.
 
@@ -232,7 +284,7 @@ O resultado factual é enviado ao modelo:
 
 `Qwen/Qwen2.5-1.5B-Instruct`
 
-que gera uma resposta natural.
+que gera uma resposta em linguagem natural.
 
 Fluxo:
 
@@ -249,6 +301,8 @@ Qwen2.5-1.5B-Instruct
      ↓
 Resposta ao usuário
 ```
+
+Essa separação reduz o risco de geração de valores incorretos pelo modelo.
 
 ---
 
@@ -267,19 +321,21 @@ O prompt utilizado na conversa orienta o modelo a:
 
 ---
 
-## Exemplo
+## Exemplo de Integração
 
-Fato calculado:
+Fato calculado pelo sistema:
 
 `Em 2025, o estado com maior área desmatada foi Pará, com 2064.00 km².`
 
-O modelo recebe esse fato e pode responder:
+Resposta conversacional:
 
 `O estado que teve maior desmatamento em 2025 foi o Pará, com 2064.00 km².`
 
-A API informa também:
+A API também informa o motor utilizado:
 
 `motor_conversa = Qwen2.5-1.5B-Instruct-local`
+
+Isso permite identificar claramente a separação entre o cálculo determinístico e a geração de linguagem natural.
 
 ---
 
@@ -291,7 +347,15 @@ Caso o Qwen apresente falha, o sistema utiliza:
 
 Nesse cenário, a resposta factual calculada pelo Python é retornada diretamente.
 
-Assim, uma falha no modelo generativo não interrompe a consulta aos dados.
+Assim, uma falha no modelo generativo não interrompe o acesso do usuário aos dados.
+
+A API também implementa tratamento de erros HTTP para diferentes situações, incluindo:
+
+- entrada inválida;
+- recurso não encontrado;
+- modelo indisponível;
+- timeout;
+- erro interno.
 
 ---
 
@@ -313,22 +377,25 @@ Resultado:
 - 10 perguntas;
 - 10 respostas;
 - 20 mensagens;
-- contexto mantido até o final.
+- contexto mantido até o final;
+- Pará e Acre preservados na memória;
+- recuperação correta da primeira UF citada.
 
 ---
 
 ## Persistência
 
-Conversas:
+As conversas são armazenadas em:
 
 `data/conversas/`
 
-O diretório está no `.gitignore`.
+O diretório está incluído no `.gitignore`.
 
 Cada conversa:
 
 - possui UUID;
 - possui histórico próprio;
+- possui notas de contexto;
 - pode ser consultada;
 - pode ser apagada.
 
@@ -349,6 +416,8 @@ Principais endpoints:
 - `POST /conversas/{conversa_id}/mensagens`
 - `DELETE /conversas/{conversa_id}`
 
+A documentação das rotas está disponível através do Swagger.
+
 ---
 
 ## Dashboard Final
@@ -359,7 +428,10 @@ O dashboard final reúne:
 - notícias;
 - desmatamento;
 - métricas;
-- visualizações;
+- série histórica;
+- comparação entre estados;
+- nuvem de palavras;
+- upload e download;
 - API;
 - classificação ambiental;
 - memória conversacional;
@@ -368,36 +440,173 @@ O dashboard final reúne:
 
 ---
 
-## Critérios de Sucesso
+## Metas e Métricas de Sucesso
+
+Para permitir uma avaliação objetiva do projeto, foram definidas metas mensuráveis.
+
+### Coleta e preparação dos dados
+
+**Meta:** integrar pelo menos três fontes ou formas de aquisição de dados ambientais.
+
+**Resultado alcançado:**
+
+- Open-Meteo por API;
+- INPE por Web Scraping;
+- TerraBrasilis/PRODES com Selenium e BeautifulSoup.
+
+**Status:** atingida.
+
+---
+
+### Base PRODES
+
+**Meta:** coletar e estruturar dados históricos de desmatamento suficientes para análises por estado e por ano.
+
+**Resultado alcançado:**
+
+- aproximadamente 342 registros;
+- 9 unidades federativas;
+- série histórica de aproximadamente 1988 a 2025.
+
+**Status:** atingida.
+
+---
+
+### Dashboard
+
+**Meta:** disponibilizar pelo menos três formas de visualização ou exploração dos indicadores ambientais.
+
+**Resultado alcançado:**
+
+- série histórica de desmatamento;
+- comparação entre estados;
+- indicadores numéricos;
+- gráficos climáticos;
+- nuvem de palavras;
+- tabelas e filtros.
+
+**Status:** atingida.
+
+---
+
+### API
+
+**Meta:** disponibilizar uma API funcional com rotas de consulta e envio de dados.
+
+**Resultado alcançado:**
+
+- endpoints GET;
+- endpoints POST;
+- endpoints de memória conversacional;
+- documentação Swagger;
+- validação com Pydantic.
+
+**Status:** atingida.
+
+---
+
+### Modelo de classificação
+
+**Meta:** obter pelo menos 70% de acurácia no banco de provas ambiental.
+
+**Resultado alcançado:**
+
+- mDeBERTa: 80% de acurácia;
+- 24 acertos em 30 exemplos.
+
+**Status:** atingida.
+
+---
+
+### Memória conversacional
+
+**Meta:** manter corretamente o contexto durante uma sequência de pelo menos 10 perguntas relacionadas.
+
+**Resultado alcançado:**
+
+- 10 perguntas processadas;
+- 10 respostas;
+- 20 mensagens armazenadas;
+- contexto preservado até a última interação.
+
+**Status:** atingida.
+
+---
+
+### Confiabilidade das respostas
+
+**Meta:** impedir que o LLM seja responsável pelo cálculo dos indicadores numéricos.
+
+**Resultado alcançado:**
+
+- cálculos executados com Python e Pandas;
+- Qwen utilizado apenas para geração da resposta natural;
+- fallback em Python disponível em caso de falha do modelo.
+
+**Status:** atingida.
+
+---
+
+### Reprodutibilidade
+
+**Meta:** disponibilizar código, dependências, documentação e instruções suficientes para execução local.
+
+**Resultado alcançado:**
+
+- código versionado no GitHub;
+- arquivos `requirements`;
+- script para download dos modelos;
+- README com sequência de instalação;
+- documentação dos modelos e do hardware utilizado.
+
+**Status:** atingida.
+
+---
+
+### Disponibilidade
+
+**Meta:** disponibilizar publicamente as partes do projeto compatíveis com os recursos gratuitos utilizados.
+
+**Resultado alcançado:**
+
+- Streamlit publicado no Streamlit Community Cloud;
+- FastAPI publicada no Render;
+- funcionalidades de LLM pesado documentadas para execução local.
+
+**Status:** atingida.
+
+---
+
+## Critérios de Sucesso Consolidados
 
 O projeto é considerado bem-sucedido quando:
 
-- os dados são coletados;
-- os dados são tratados;
-- os indicadores são apresentados corretamente;
-- a API funciona;
-- os dashboards funcionam;
-- o modelo local é utilizado;
-- a memória mantém contexto;
-- o modelo conversa com base nos fatos calculados;
-- os resultados não dependem de números inventados pelo LLM;
-- o teste de 10 interações funciona;
-- a documentação está atualizada.
+- as fontes ambientais são coletadas corretamente;
+- os dados são tratados e estruturados;
+- os indicadores são apresentados por gráficos e métricas;
+- a FastAPI funciona e possui documentação;
+- o modelo de classificação supera a meta mínima estabelecida;
+- a memória mantém contexto por pelo menos 10 interações;
+- os valores utilizados pelo LLM têm origem nos dados reais;
+- o projeto pode ser reproduzido localmente;
+- o código e os artefatos estão versionados;
+- o dashboard apresenta uma experiência de uso clara e organizada.
 
 ---
 
 ## Riscos e Limitações
 
 - dependência das fontes externas;
-- mudanças no HTML;
-- custo do Selenium;
+- mudanças no HTML das páginas utilizadas;
+- custo computacional do Selenium;
 - persistência em arquivos locais;
-- limitações de CSV;
+- limitações de CSV para grandes volumes;
 - armazenamento efêmero no Render gratuito;
-- custo computacional dos modelos;
+- custo computacional dos modelos locais;
 - necessidade de execução local para IA completa;
-- memória especializada no domínio atual;
-- necessidade futura de banco de dados em maior escala.
+- memória especializada no domínio PRODES;
+- perguntas fora dos padrões atuais podem não ser interpretadas;
+- necessidade futura de banco de dados para maior escala.
 
 ---
 
@@ -426,12 +635,26 @@ O projeto está alinhado principalmente:
 - ao ODS 13, por meio do acompanhamento de indicadores climáticos;
 - ao ODS 15, por meio da análise histórica e comparativa dos dados de desmatamento do PRODES.
 
+---
+
 ## Conclusão
 
 O EcoMonitor Brasil evoluiu de um dashboard ambiental para uma solução completa de Ciência de Dados.
 
-O projeto reúne coleta, tratamento, análise, API, visualização e Inteligência Artificial.
+O projeto reúne:
+
+- coleta;
+- preparação;
+- análise;
+- visualização;
+- API;
+- Inteligência Artificial;
+- Prompt Engineering;
+- memória conversacional;
+- deploy.
 
 Na solução final, Python e Pandas mantêm a responsabilidade pelos fatos e cálculos ambientais, enquanto a memória mantém o contexto e o modelo Qwen transforma os resultados em respostas naturais.
 
-Essa arquitetura permite utilizar LLMs de forma controlada, alinhada ao problema de negócio e aos dados reais do projeto.
+As metas definidas para coleta, visualização, API, classificação, memória, confiabilidade, reprodutibilidade e publicação foram atendidas dentro do escopo acadêmico do projeto.
+
+Essa arquitetura permite utilizar LLMs de forma controlada, mensurável e alinhada ao problema de negócio e aos dados reais do EcoMonitor Brasil.
