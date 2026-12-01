@@ -26,6 +26,13 @@ st.write(
     "o contexto da conversa."
 )
 
+st.info(
+    "Na execução local, a primeira resposta pode "
+    "levar alguns segundos porque o modelo "
+    "Qwen2.5-1.5B-Instruct precisa ser carregado "
+    "na memória."
+)
+
 
 # =========================================================
 # ESTADO DA SESSÃO
@@ -74,7 +81,7 @@ def enviar_mensagem(
         json={
             "texto": texto,
         },
-        timeout=30,
+        timeout=120,
     )
 
     resposta.raise_for_status()
@@ -105,7 +112,11 @@ if st.session_state.conversa_id is None:
 
     try:
 
-        conversa = criar_conversa()
+        with st.spinner(
+            "Iniciando nova conversa..."
+        ):
+
+            conversa = criar_conversa()
 
         st.session_state.conversa_id = (
             conversa["id"]
@@ -142,13 +153,17 @@ with col1:
 
         try:
 
-            if st.session_state.conversa_id:
+            with st.spinner(
+                "Criando uma nova conversa..."
+            ):
 
-                apagar_conversa(
-                    st.session_state.conversa_id
-                )
+                if st.session_state.conversa_id:
 
-            conversa = criar_conversa()
+                    apagar_conversa(
+                        st.session_state.conversa_id
+                    )
+
+                conversa = criar_conversa()
 
             st.session_state.conversa_id = (
                 conversa["id"]
@@ -331,14 +346,27 @@ if pergunta:
 
     try:
 
-        resultado = enviar_mensagem(
-            st.session_state.conversa_id,
-            pergunta,
-        )
+        with st.chat_message(
+            "assistant"
+        ):
 
-        resposta = resultado[
-            "resposta"
-        ]
+            with st.spinner(
+                "Carregando o modelo local e "
+                "processando sua pergunta..."
+            ):
+
+                resultado = enviar_mensagem(
+                    st.session_state.conversa_id,
+                    pergunta,
+                )
+
+                resposta = resultado[
+                    "resposta"
+                ]
+
+            st.write(
+                resposta
+            )
 
         st.session_state.mensagens_conversa.append(
             {
@@ -351,15 +379,14 @@ if pergunta:
             resultado["notas"]
         )
 
-        with st.chat_message(
-            "assistant"
-        ):
-
-            st.write(
-                resposta
-            )
-
         st.rerun()
+
+    except requests.Timeout:
+
+        st.error(
+            "O processamento demorou mais do que "
+            "o esperado. Tente novamente."
+        )
 
     except requests.HTTPError as erro:
 

@@ -522,67 +522,124 @@ A resposta inclui:
 
 ---
 
-## Como Executar Localmente
+## Download dos Modelos Locais
 
-### Criar ambiente
+O projeto utiliza dois modelos locais do Hugging Face.
 
-```powershell
-python -m venv .venv
-```
+### mDeBERTa
 
-### Ativar
+Utilizado para classificação temática de textos ambientais.
 
-```powershell
-.venv\Scripts\Activate.ps1
-```
+Modelo:
 
-### Dependências principais
+`MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7`
 
-```powershell
-pip install -r requirements.txt
-```
+### Qwen2.5-1.5B-Instruct
 
-### API
+Utilizado para geração das respostas da memória conversacional.
 
-```powershell
-pip install -r requirements-api.txt
-```
+Modelo:
 
-### IA
+`Qwen/Qwen2.5-1.5B-Instruct`
+
+Antes de executar as funcionalidades de IA local, instale as dependências:
 
 ```powershell
 pip install -r requirements-llm.txt
 ```
 
+Depois faça o download dos dois modelos:
+
+```powershell
+python -m src.baixar_modelo
+```
+
+O script baixa:
+
+- tokenizer e pesos do mDeBERTa;
+- tokenizer e pesos do Qwen2.5-1.5B-Instruct.
+
+Os arquivos são armazenados no cache local do Hugging Face.
+
+Após o download inicial, o projeto utiliza:
+
+`local_files_only=True`
+
+Isso permite que os modelos sejam carregados localmente sem necessidade de novo download durante a execução.
+
+O primeiro download pode levar alguns minutos dependendo da conexão e do hardware.
+
+Para utilizar todas as funcionalidades de IA, especialmente a Conversa Ambiental, os dois modelos devem estar disponíveis no cache local antes de iniciar a API.
+
 ---
 
-## Executar a FastAPI
+## Como Executar Localmente
+
+### 1. Criar ambiente virtual
+
+```powershell
+python -m venv .venv
+```
+
+### 2. Ativar o ambiente virtual
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+### 3. Instalar dependências principais
+
+```powershell
+pip install -r requirements.txt
+```
+
+### 4. Instalar dependências da API
+
+```powershell
+pip install -r requirements-api.txt
+```
+
+### 5. Instalar dependências de IA
+
+```powershell
+pip install -r requirements-llm.txt
+```
+
+### 6. Baixar os modelos locais
+
+```powershell
+python -m src.baixar_modelo
+```
+
+Esse comando deve ser executado pelo menos uma vez antes de utilizar localmente as funcionalidades que dependem dos modelos.
+
+### 7. Executar a FastAPI
 
 ```powershell
 uvicorn api.main:app
 ```
 
-API:
+A API local ficará disponível em:
 
 `http://127.0.0.1:8000`
 
-Swagger:
+A documentação Swagger ficará disponível em:
 
 `http://127.0.0.1:8000/docs`
 
----
+### 8. Executar o Streamlit
 
-## Executar o Streamlit
-
-Em outro terminal:
+Abra outro terminal, ative o mesmo ambiente virtual e execute:
 
 ```powershell
 streamlit run app/app.py
 ```
 
-Aplicação:
+A aplicação normalmente ficará disponível em:
 
 `http://localhost:8501`
+
+A FastAPI deve permanecer em execução enquanto a aplicação Streamlit utiliza as funcionalidades locais de API e memória conversacional.
 
 ---
 
@@ -685,7 +742,8 @@ O projeto possui:
 - fallback;
 - teste de 10 interações;
 - painel visual da memória;
-- documentação TDSP atualizada.
+- documentação TDSP atualizada;
+- script único para download dos modelos locais.
 
 ---
 

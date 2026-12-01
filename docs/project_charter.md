@@ -403,19 +403,28 @@ O projeto é considerado bem-sucedido quando:
 
 ## ESG e Impacto
 
-A solução facilita a análise e a comunicação de informações ambientais.
+O EcoMonitor Brasil está relacionado principalmente ao pilar Environmental (E) do ESG e aos ODS 13 e 15 da Agenda 2030.
 
-O projeto pode apoiar:
+Além de apresentar os dados, a aplicação busca transformar indicadores ambientais em informações que possam apoiar decisões práticas.
 
-- acompanhamento de desmatamento;
-- interpretação de indicadores;
-- comparação entre estados;
-- análise temporal;
-- acesso simplificado aos dados.
+Um exemplo é a variação percentual da área desmatada entre dois anos, calculada a partir dos dados do PRODES.
 
-Essa aplicação está alinhada principalmente aos ODS 13 e 15.
+Caso o sistema identifique aumento relevante do desmatamento em determinado estado, essa informação pode ser utilizada por gestores públicos, órgãos ambientais ou organizações não governamentais para:
 
----
+- priorizar áreas para fiscalização;
+- direcionar equipes para regiões críticas;
+- ampliar o monitoramento por sensoriamento remoto;
+- avaliar a necessidade de ações de conservação;
+- comparar os resultados com anos anteriores.
+
+Da mesma forma, uma redução contínua do indicador pode ser utilizada para acompanhar a efetividade de políticas ambientais ou ações de preservação já implementadas.
+
+Assim, o EcoMonitor Brasil não apenas apresenta dados históricos, mas facilita sua interpretação e sua transformação em informações que podem apoiar decisões relacionadas à sustentabilidade e ao monitoramento ambiental.
+
+O projeto está alinhado principalmente:
+
+- ao ODS 13, por meio do acompanhamento de indicadores climáticos;
+- ao ODS 15, por meio da análise histórica e comparativa dos dados de desmatamento do PRODES.
 
 ## Conclusão
 
